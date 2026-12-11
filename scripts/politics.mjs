@@ -29,20 +29,30 @@ SELECT ?c ?cLabel ?iso ?role ?p ?pLabel ?start ?partyLabel ?leg ?legLabel ?seats
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }`;
 
-// general (Q152450), presidential (Q858439) and legislative (Q2618461) elections,
-// including country-specific subclasses such as "United States presidential election"
+// general (Q152450), presidential (Q858439) and legislative (Q2618461) elections, plus their
+// country-specific subclasses ("Portuguese legislative election"...). The subclasses are looked up
+// first so Wikidata only scans elections of those types (a single path query times out).
 const ELECTIONS = `
 SELECT DISTINCT ?e ?eLabel ?iso ?date ?prec WHERE {
-  VALUES ?type { wd:Q152450 wd:Q858439 wd:Q2618461 }
-  ?e wdt:P31/wdt:P279? ?type.
-  ?e p:P585/psv:P585 [ wikibase:timeValue ?date; wikibase:timePrecision ?prec ].
-  FILTER(?date > NOW() && YEAR(?date) <= YEAR(NOW()) + 2)
+  {
+    SELECT DISTINCT ?type WHERE {
+      VALUES ?base { wd:Q152450 wd:Q858439 wd:Q2618461 }
+      { BIND(?base AS ?type) } UNION { ?type wdt:P279 ?base }
+    }
+  }
+  ?e wdt:P31 ?type.
+  ?e p:P585/psv:P585 ?tv. ?tv wikibase:timeValue ?date; wikibase:timePrecision ?prec.
+  FILTER(?date > NOW() && ?date < "${new Date().getUTCFullYear() + 3}-01-01T00:00:00Z"^^xsd:dateTime)
   { ?e wdt:P17 ?c } UNION { ?e wdt:P1001 ?c }
   ?c wdt:P31 wd:Q3624078; wdt:P297 ?iso.
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }`;
 
-async function sparql(query) {
+async function sparql(query, tries = 2) {
+  try { return await sparqlOnce(query); }
+  catch (e) { if (tries > 1 && /HTTP 5\d\d|abort/i.test(String(e.message || e.name))) { await new Promise(r => setTimeout(r, 15000)); return sparql(query, tries - 1); } throw e; }
+}
+async function sparqlOnce(query) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
   try {
     const r = await fetch(ENDPOINT, {

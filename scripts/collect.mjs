@@ -105,22 +105,30 @@ async function collectHazards() {
   return out;
 }
 
-// Daily closes from Stooq's free CSV download. Symbols can be changed in MARKETS.
-const MARKETS = [["S&P 500", "^spx"], ["Dow", "^dji"], ["Nasdaq", "^ndq"], ["FTSE 100", "^ukx"], ["DAX", "^dax"], ["CAC 40", "^cac"], ["PSI", "^psi20"], ["IBEX 35", "^ibex"], ["Nikkei", "^nkx"], ["Hang Seng", "^hsi"], ["Shanghai", "^shc"], ["Kospi", "^kospi"]];
+// Market indices from Financial Modeling Prep (free account: https://site.financialmodelingprep.com).
+// Needs the repository secret FMP_API_KEY. Refreshed every 6 hours to stay well inside the free daily limit.
+// Indices the plan doesn't cover are skipped and listed in the log. Change the list freely.
+const MARKETS = [["S&P 500", "^GSPC"], ["Dow", "^DJI"], ["Nasdaq", "^IXIC"], ["FTSE 100", "^FTSE"], ["DAX", "^GDAXI"], ["CAC 40", "^FCHI"], ["IBEX 35", "^IBEX"], ["PSI", "PSI20.LS"], ["Nikkei", "^N225"], ["Hang Seng", "^HSI"], ["Shanghai", "000001.SS"], ["Kospi", "^KS11"]];
 async function collectMarkets(prev) {
-  const items = []; let asOf = "";
+  const key = process.env.FMP_API_KEY;
+  if (!key) { console.log("Markets: no FMP_API_KEY secret set, skipping."); return prev; }
+  if (prev?.updated && Date.now() - Date.parse(prev.updated) < 6 * 36e5) return prev;
+  const items = [], skipped = []; let asOf = "";
   for (const [n, sym] of MARKETS) {
     try {
-      const csv = await get(`https://stooq.com/q/d/l/?s=${encodeURIComponent(sym)}&i=d`);
-      const rows = csv.trim().split("\n").slice(1).map(l => l.split(",")).filter(r => r.length >= 5 && +r[4] > 0);
-      if (rows.length < 2) continue;
-      const [a, b] = rows.slice(-2);
-      items.push({ n, v: +((+b[4] / +a[4] - 1) * 100).toFixed(2), close: +b[4], date: b[0] });
-      if (b[0] > asOf) asOf = b[0];
-    } catch (e) { console.warn(`market ${n} failed:`, e.message); }
+      const r = await fetch(`https://financialmodelingprep.com/stable/quote?symbol=${encodeURIComponent(sym)}&apikey=${encodeURIComponent(key)}`, { headers: { "user-agent": UA } });
+      const body = await r.json().catch(() => null);
+      const q = Array.isArray(body) ? body[0] : null;
+      const pct = q && (q.changePercentage ?? q.changesPercentage);
+      if (!r.ok || !q || !Number.isFinite(+pct)) { skipped.push(`${n} (${r.status}${body && !Array.isArray(body) ? ": " + String(body["Error Message"] || body.message || "").slice(0, 80) : ""})`); continue; }
+      items.push({ n, v: +(+pct).toFixed(2), close: +q.price });
+      const d = q.timestamp ? new Date(q.timestamp * 1000).toISOString().slice(0, 10) : "";
+      if (d > asOf) asOf = d;
+    } catch (e) { skipped.push(`${n} (${e.message})`); }
   }
+  console.log(`Markets: ${items.length} indices saved.` + (skipped.length ? " Skipped: " + skipped.join(", ") : ""));
   if (!items.length) return prev;   // keep the last good file
-  return { updated: new Date().toISOString(), asOf, note: "Daily closes from stooq.com", items };
+  return { updated: new Date().toISOString(), asOf: asOf || new Date().toISOString().slice(0, 10), note: "Index quotes from Financial Modeling Prep", items };
 }
 
 const feeds = (await readJSON(process.env.MUNIN_FEEDS ? new URL("file://" + process.env.MUNIN_FEEDS) : new URL("feeds.json", ROOT), { feeds: [] })).feeds;
