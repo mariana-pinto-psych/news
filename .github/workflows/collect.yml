@@ -24,9 +24,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -35,6 +35,8 @@ jobs:
 
       - name: Collect feeds
         run: npm run collect
+              env:
+        FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
 
       - name: Save data to the repository
         run: |
