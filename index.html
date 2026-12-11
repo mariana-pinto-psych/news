@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Munin</title>
+<meta name="claude:search" content="A simplified world-monitor app with a draggable night globe showing crisis hotspots, a daily-updated news feed, a morning-brief dashboard of widgets and a crisis detail view. You spin the globe, click hotspots, filter headlines and read live world clocks. Dark, mission-control look, like a lightweight OSINT or world events dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm mission control, terse labels, numbers first.
+   IDEA: a night-shift operations wall: one globe, panels of instruments around it.
+   PICTURE: the draggable night globe with glowing red crisis hotspots.
+   COLOUR and TYPE: near-black ground, ocean blue, crisis red accent, amber for nature; Hanken Grotesk.
+   LAYOUT: icon rail left, view fills the rest; globe view = feed | globe | overview cards. */
+:root{color-scheme:dark;--bg:#07080b;--p:#111319;--p2:#181b23;--ln:#262a35;--ink:#eef0f4;--mu:#8b91a0;--red:#ff4d5e;--amb:#ffb020;--blu:#4da3ff;--grn:#3ccf8e;--pur:#b07cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:16px}
+.h{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 0 10px;font-size:15px}.h small{color:var(--mu);font-weight:400;margin-left:auto}
+.mu{color:var(--mu)}.big{font-size:clamp(34px,4vw,46px);font-weight:700;line-height:1.05}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.app{display:grid;grid-template-columns:64px minmax(0,1fr);min-height:100vh}
+.rail{background:#0b0d12;border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;position:sticky;top:0;height:100vh}
+.logo{font-weight:700;font-size:20px;margin-bottom:10px}
+.rail a{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--mu);text-decoration:none}
+.rail a:hover{background:var(--p2);color:var(--ink)}.rail a.on{background:var(--p2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ln)}
+.rail svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px 0}
+.top h1{font-size:22px;margin:0}.pill{font-size:13px;color:var(--mu);border:1px solid var(--ln);border-radius:99px;padding:3px 10px}
+main{padding:14px 20px 24px}
+section[data-v]{display:none}section[data-v].show{display:block}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:fixed;bottom:0;top:auto;left:0;right:0;height:62px;flex-direction:row;justify-content:space-around;z-index:9;border-right:0;border-top:1px solid var(--ln);padding:0}.logo{display:none}main{padding-bottom:86px}}
+</style>
+<div class="app">
+<nav class="rail" aria-label="Workspaces">
+  <div class="logo" title="Munin">ᛗ</div>
+  <a href="#globe" data-n="globe" title="Globe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></a>
+  <a href="#brief" data-n="brief" title="Morning brief"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></a>
+  <a href="#politics" data-n="politics" title="Politics"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/></svg></a>
+  <a href="#crises" data-n="crises" title="Crises"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></a>
+  <a href="#news" data-n="news" title="News reader"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></a>
+</nav>
+<div>
+<div class="top"><h1 id="vt">Overview</h1><span class="pill" id="upd">Updated —</span><span class="pill" id="mode">Loading…</span></div>
+<main>
+
+<style>
+.gv{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:14px;align-items:start}
+.feed{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto}
+.it{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 2px}
+.it b{display:block;font-weight:600;line-height:1.3}.it span{font-size:13px;color:var(--mu)}
+.it:hover b{color:var(--blu)}
+.globe{position:relative;height:min(72vh,640px);min-height:340px}
+.globe svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.globe svg:active{cursor:grabbing}
+.ghint{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:13px;color:var(--mu)}
+.ov{display:flex;flex-direction:column;gap:14px}
+.meter{height:6px;border-radius:9px;background:var(--p2);overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;border-radius:9px}
+@media(max-width:1100px){.gv{grid-template-columns:minmax(0,1fr) 280px}.gv .fcol{grid-column:1/-1;order:3}}
+@media(max-width:700px){.gv{grid-template-columns:minmax(0,1fr)}.globe{height:380px}}
+</style>
+<section data-v="globe">
+<div class="gv">
+  <div class="card fcol"><div class="h">Top stories <small id="nstory"></small></div><div class="feed" id="feed"></div></div>
+  <div class="globe" id="globe"><div class="ghint">Drag to spin · click a red hotspot</div></div>
+  <div class="ov">
+    <div class="card" id="rc"></div>
+    <div class="card" id="qc"></div>
+    <div class="card" id="cc"></div>
+  </div>
+</div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}.row:last-child{border:0}
+.row .v{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.bar{flex:1;height:6px;background:var(--p2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
+.mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mk div{border-radius:10px;padding:8px 10px;font-size:13px}.mk b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.clocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.clocks svg{width:100%;max-width:96px;aspect-ratio:1}.clocks b{display:block}.clocks span{font-size:13px;color:var(--mu)}
+.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--ln)}.ev:last-child{border:0}
+</style>
+<section data-v="brief">
+<div class="grid">
+  <div class="card"><div class="h">Markets <small id="mkd">day</small></div><div style="margin-bottom:10px"><span id="mkh"></span></div><div class="mk" id="mk"></div></div>
+  <div class="card"><div class="h">Central bank rates <small id="rtd"></small></div><div id="rates"></div></div>
+  <div class="card"><div class="h">Phenomena now <small id="phn"></small></div><div id="phen"></div></div>
+  <div class="card"><div class="h">Rising topics <small id="rid">mentions vs usual</small></div><div id="rise"></div></div>
+  <div class="card"><div class="h">Coming up</div><div id="next"></div></div>
+  <div class="card"><div class="h">World clock <small id="yours"></small></div><div class="clocks" id="clocks"></div></div>
+</div>
+</section>
+
+<style>
+.pv{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
+.pl{max-height:70vh;overflow:auto}.pl button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;background:none;border:0;border-radius:10px;padding:8px}
+.pl button:hover{background:var(--p2)}.pl button.on{background:var(--p2);box-shadow:inset 0 0 0 1px var(--ln)}.pl small{display:block;color:var(--mu);font-size:13px}
+.pl .grp{font-size:13px;color:var(--mu);margin:10px 8px 2px}.pl b.n{margin-left:auto;font-size:13px;color:var(--amb);font-variant-numeric:tabular-nums}
+.pin{width:100%;font-size:16px;background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;color:var(--ink);min-height:44px;margin-bottom:6px}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.person{background:var(--p2);border-radius:12px;padding:14px}.person .role{font-size:13px;color:var(--mu)}.person b{display:block;font-size:20px;line-height:1.2;margin:4px 0}
+.person a{color:inherit;text-decoration:none}.person a:hover{color:var(--blu)}
+.top2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+@media(max-width:800px){.pv{grid-template-columns:minmax(0,1fr)}.pl{max-height:300px}}
+</style>
+<section data-v="politics">
+<div class="top2">
+  <div class="card"><div class="h">Elections, next 6 months <small>national</small></div><div id="pel"></div></div>
+  <div class="card"><div class="h">Changes in power <small>detected from Wikidata</small></div><div id="pch"></div></div>
+</div>
+<div class="pv">
+  <div class="card pl"><input class="pin" id="pq" type="search" placeholder="Find a country…" aria-label="Find a country"><div id="plist"></div></div>
+  <div class="card" id="pdet"><div class="mu">Politics data appears after the collector's first run.</div></div>
+</div>
+<p class="mu" style="font-size:13px;margin:10px 2px 0" id="psrc"></p>
+</section>
+
+<style>
+.cv{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}
+.cl button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:none;border:0;border-radius:10px;padding:9px 8px}
+.cl button:hover{background:var(--p2)}.cl button.on{background:var(--p2);box-shadow:inset 0 0 0 1px var(--ln)}
+.cl small{display:block;color:var(--mu);font-size:13px}.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.cl .grp{font-size:13px;color:var(--mu);margin:10px 8px 2px}
+.tag{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;background:var(--p2);border:1px solid var(--ln);margin-right:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stats div{background:var(--p2);border-radius:12px;padding:12px}.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.fig{position:relative;height:170px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.tl{border-left:2px solid var(--ln);margin-left:6px;padding-left:16px}
+.tl div{position:relative;padding:6px 0}.tl div::before{content:"";position:absolute;left:-23px;top:12px;width:10px;height:10px;border-radius:50%;border:2px solid var(--red);background:var(--bg)}
+.tl time{font-size:13px;color:var(--mu);white-space:nowrap}
+@media(max-width:800px){.cv{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section data-v="crises">
+<div class="cv">
+  <div class="card cl" id="clist"></div>
+  <div class="card" id="cdet"></div>
+</div>
+</section>
+
+<style>
+.nf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.nf input{flex:1 1 220px;font-size:16px;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;color:var(--ink);min-height:44px}
+.chip{min-height:44px;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:0 14px}.chip.on{background:var(--ink);color:var(--bg)}
+.nl{display:grid;gap:10px}.na{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}
+.na h3{margin:0;font-size:17px;line-height:1.3}.na p{margin:2px 0 0;color:var(--mu);font-size:14px}.na time{color:var(--mu);font-size:13px;white-space:nowrap}
+</style>
+<section data-v="news">
+<div class="nf"><input id="q" type="search" placeholder="Search country, topic, person…" aria-label="Search headlines"><select id="lng" class="chip" aria-label="Language" style="font-size:16px;color:var(--ink)"><option value="">All languages</option><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select><select id="src" class="chip" aria-label="Outlet" style="font-size:16px;color:var(--ink)"></select><div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="nl" id="nl"></div>
+<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Feed status</summary><div id="fstat" style="margin-top:8px"></div></details>
+</section>
+
+</main></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let NEWS=[];
+const ago=m=>m<0?"now":m<60?m+" min":m<1440?Math.round(m/60)+" h":"yesterday";
+
+const CRISES=[
+ {id:"ru-ua",cs:["Ukraine"],kw:["Ukraine","Russia","Putin","Zelensk","Estonia"],n:"Russia — Ukraine",g:"Armed conflicts",k:"war between states",since:"2022-02-24",tr:"steady",c:[37.5,48.5],where:"Pokrovsk, Kyiv, Kramatorsk",sides:["Russia","Ukraine"],st:[],mo:[],tl:[]},
+ {id:"gaza",cs:["Palestine"],kw:["Gaza","Israel","Netanyahu","Eisenkot","Hamas","Palestin"],n:"Israel — Palestine",g:"Armed conflicts",k:"war",since:"2023-10-07",tr:"rising",c:[34.4,31.5],where:"Gaza City, Khan Younis",sides:["Israel","Hamas"],st:[],mo:[],tl:[]},
+ {id:"yemen",cs:["Yemen"],kw:["Yemen","Houthi"],n:"Yemen",g:"Armed conflicts",k:"civil war",since:"2014-09-21",tr:"rising",c:[44.2,15.4],where:"Sanaa, Hodeidah",sides:["Houthis","Government"],st:[],mo:[],tl:[]},
+ {id:"sudan",cs:["Sudan"],kw:["Sudan","Darfur"],n:"Sudan",g:"Armed conflicts",k:"civil war",since:"2023-04-15",tr:"steady",c:[30.2,13.5],where:"El Fasher, Khartoum",sides:["SAF","RSF"],st:[],mo:[],tl:[]},
+ {id:"sahel",cs:["Mali","Burkina Faso","Niger"],kw:["Mali","Burkina","Niger ","Sahel"],n:"Sahel",g:"Armed conflicts",k:"insurgency",since:"2012-01-17",tr:"steady",c:[-1.5,14.5],where:"Mali, Burkina Faso, Niger",sides:["JNIM","IS Sahel","Governments"],st:[],mo:[],tl:[]},
+ {id:"drc",cs:["DR Congo"],kw:["Congo","M23","Kivu"],n:"Eastern DR Congo",g:"Armed conflicts",k:"armed conflict",since:"2021-11-01",tr:"easing",c:[28.8,-1.6],where:"North Kivu, South Kivu",sides:["M23","FARDC"],st:[],mo:[],tl:[]},
+ {id:"iran",cs:["Iran"],kw:["Iran"],n:"Iran: border provinces",g:"Political",k:"unrest",since:"2025-06-13",tr:"rising",c:[47,35.3],where:"Kurdistan, Sistan-Baluchestan",sides:["Government","Local groups"],st:[],mo:[],tl:[]},
+ {id:"eaf",cs:["Somalia","Ethiopia","Kenya"],kw:["drought","Kenya","Somalia","Ethiopia"],n:"East Africa",g:"Nature → society",k:"drought",since:"2026-05-01",tr:"steady",c:[40,4],where:"13 countries",sides:["—"],st:[],mo:[],tl:[]}
+];
+const days=d=>{const [y,m,dd]=d.split("-").map(Number);return Math.floor((new Date()-new Date(y,m-1,dd))/864e5)};
+const fmtD=d=>{const [y,m,dd]=d.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})};
+let cur=CRISES[0].id;
+
+/* feed */
+const renderFeed=()=>{$("nstory").textContent=NEWS.length+" stories · "+new Set(NEWS.map(n=>n.s)).size+" outlets";
+const by={};NEWS.slice().sort((a,b)=>a.m-b.m).forEach(n=>(by[n.s]=by[n.s]||[]).push(n));
+const mixed=[],q=Object.values(by).sort((a,b)=>a[0].m-b[0].m);for(let i=0;mixed.length<NEWS.length;i++)q.forEach(l=>{if(l[i])mixed.push(l[i])});
+$("feed").innerHTML=mixed.slice(0,30).map(n=>`<button class="it" data-go="news"><b>${esc(n.t)}</b><span>${esc(n.s)} · ${ago(n.m)}</span></button>`).join("")};renderFeed();
+$("feed").addEventListener("click",e=>{if(e.target.closest(".it"))location.hash="news"});
+
+/* globe */
+const box=$("globe"),svg=d3.select(box).insert("svg",":first-child");
+let land={type:"FeatureCollection",features:[]};
+fetch("land-110m.json").then(r=>r.json()).then(t=>{land=topojson.feature(t,t.objects.land);draw()}).catch(()=>{});
+const grat=d3.geoGraticule10();
+const proj=d3.geoOrthographic().clipAngle(90).rotate([-25,-18]);
+const path=d3.geoPath(proj);
+const defs=svg.append("defs");
+const g1=defs.append("radialGradient").attr("id","oc").attr("cx","38%").attr("cy","32%");
+g1.append("stop").attr("offset","0").attr("stop-color","#1c4f86");g1.append("stop").attr("offset","1").attr("stop-color","#0a1a33");
+const g2=defs.append("radialGradient").attr("id","glow");
+g2.append("stop").attr("offset",".86").attr("stop-color","#4da3ff").attr("stop-opacity",.18);g2.append("stop").attr("offset","1").attr("stop-color","#4da3ff").attr("stop-opacity",0);
+const halo=svg.append("circle").attr("fill","url(#glow)");
+const sea=svg.append("path").attr("fill","url(#oc)");
+const gr=svg.append("path").attr("fill","none").attr("stroke","#ffffff").attr("stroke-opacity",.07);
+const ld=svg.append("path").attr("fill","#c9c0a6").attr("fill-opacity",.85).attr("stroke","#e8e0c8").attr("stroke-width",.4);
+let QUAKES=[];
+let EVENTS=[];
+let HZ={counts:{cyclones:0,earthquakes:0,floods:0,fires:0,droughts:0,volcanoes:0},sample:true};
+const eg=svg.append("g");
+const qg=svg.append("g"),hg=svg.append("g");
+const draw=()=>{
+  const W=box.clientWidth,H=box.clientHeight,r=Math.min(W,H)/2-24;if(r<40)return;
+  proj.translate([W/2,H/2-8]).scale(r);
+  halo.attr("cx",W/2).attr("cy",H/2-8).attr("r",r*1.16);
+  sea.attr("d",path({type:"Sphere"}));gr.attr("d",path(grat));ld.attr("d",path(land));
+  const ctr=proj.invert([W/2,H/2-8]);
+  const vis=c=>d3.geoDistance(c,ctr)<1.45;
+  qg.selectAll("circle").data(QUAKES).join("circle").attr("r",d=>Math.max(2,(d.m-4)*5)).attr("fill","none").attr("stroke","var(--amb)").attr("stroke-width",2)
+    .attr("display",d=>vis([d.lon,d.lat])?null:"none").attr("transform",d=>`translate(${proj([d.lon,d.lat])})`);
+  eg.selectAll("circle").data(EVENTS).join("circle").attr("r",d=>d.type==="TC"?11:7).attr("fill","none").attr("stroke",d=>d.type==="TC"?"var(--blu)":d.type==="FL"?"var(--grn)":"var(--pur)").attr("stroke-width",2.5).attr("stroke-dasharray",d=>d.type==="TC"?"4 3":null)
+    .attr("display",d=>vis([d.lon,d.lat])?null:"none").attr("transform",d=>`translate(${proj([d.lon,d.lat])})`);
+  const hs=hg.selectAll("g").data(CRISES,d=>d.id).join(en=>{const g=en.append("g").attr("class","hs").style("cursor","pointer").attr("tabindex",0).attr("role","button");
+      g.append("circle").attr("r",14).attr("fill","var(--red)").attr("fill-opacity",.22);
+      g.append("circle").attr("r",5).attr("fill","var(--red)").attr("stroke","#fff").attr("stroke-width",1.2);
+      g.append("text").attr("x",10).attr("y",4).attr("fill","#fff").attr("font-size",13).attr("font-weight",600).attr("paint-order","stroke").attr("stroke","#07080b").attr("stroke-width",3).text(d=>d.n);
+      g.append("title").text(d=>d.n+" — open in Crises");return g});
+  hs.attr("display",d=>vis(d.c)?null:"none").attr("transform",d=>`translate(${proj(d.c)})`);
+  hs.select("circle").attr("r",d=>d.hits==null?14:8+Math.min(14,d.hits*2)).attr("fill-opacity",d=>d.hits===0?.08:.22);
+};
+const open=id=>{cur=id;location.hash="crises";renderCrises()};
+hg.on("click",e=>{const d=d3.select(e.target.closest(".hs")).datum();if(d)open(d.id)});
+hg.on("keydown",e=>{if(e.key==="Enter"){const d=d3.select(e.target.closest(".hs")).datum();if(d)open(d.id)}});
+let spin=!matchMedia("(prefers-reduced-motion:reduce)").matches,idle=0;
+svg.call(d3.drag().on("start",()=>{idle=Date.now()+4000}).on("drag",e=>{const r=proj.rotate(),k=70/proj.scale();proj.rotate([r[0]+e.dx*k,Math.max(-80,Math.min(80,r[1]-e.dy*k))]);idle=Date.now()+4000;draw()}));
+d3.timer(()=>{if(spin&&Date.now()>idle&&location.hash.replace("#","")!=="brief"){const r=proj.rotate();proj.rotate([r[0]+.12,r[1]]);draw()}});
+const ro=new ResizeObserver(draw);ro.observe(box);
+
+/* brief */
+let MK={asOf:"",items:[]};
+let RATES={items:[]};
+let NX=[];
+const hitsOf=(n,kw)=>kw.some(k=>(n.t+" "+(n.o||"")).includes(k));
+const crisisHit=(n,c)=>(n.c||[]).some(x=>c.cs.includes(x))||hitsOf(n,c.kw);
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+/* Rising topics: international outlets only (national feeds excluded), scored by how many different outlets mention a country */
+const rising=()=>{
+  const live=NEWS.filter(n=>n.ts&&!n.nat);if(!live.length)return {mode:"none",rows:[]};
+  const now=Date.now(),W=36*36e5,recent=live.filter(n=>now-n.ts<W),older=live.filter(n=>now-n.ts>=W);
+  const span=older.length?Math.max(1,(now-W-Math.min(...older.map(n=>n.ts)))/864e5):0;
+  const names=[...new Set(recent.flatMap(n=>n.c||[]))];
+  const rows=names.map(c=>{const rh=recent.filter(n=>(n.c||[]).includes(c)),r=new Set(rh.map(n=>n.s)).size,o=new Set(older.filter(n=>(n.c||[]).includes(c)).map(n=>n.s+"|"+dayKey(n.ts))).size;return {c,r,h:rh.length,x:span>=3?(r+1)/(o/span+1):null}}).filter(x=>x.r>=2);
+  if(span>=3)return {mode:"ratio",rows:rows.sort((a,b)=>b.x-a.x).slice(0,7).map(x=>[x.c,+x.x.toFixed(1),x.r])};
+  return {mode:"count",rows:rows.sort((a,b)=>b.r-a.r||b.h-a.h).slice(0,7).map(x=>[x.c,x.r,x.h])};
+};
+const OUTLETS=()=>new Set(NEWS.filter(n=>n.ts&&!n.nat).map(n=>n.s)).size||1;
+const fmtShort=d=>{const [y,m,dd]=d.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
+const renderBrief=()=>{
+  const up=MK.items.filter(i=>i.v>0).length,avg=MK.items.reduce((s,i)=>s+i.v,0)/(MK.items.length||1);
+  $("mkd").textContent=MK.asOf?"close "+fmtShort(MK.asOf):"";
+  if(!MK.items.length){$("mkh").innerHTML='<span class="mu">No market data yet.</span>';$("mk").innerHTML=""}else{
+  $("mkh").innerHTML=`<span class="big" style="font-size:32px">${up}</span> <span class="mu">of ${MK.items.length} rose · average</span> <b style="color:${avg<0?"var(--red)":"var(--grn)"}">${avg<0?"−":"+"}${Math.abs(avg).toFixed(2)} %</b>`;
+  $("mk").innerHTML=MK.items.map(({n,v})=>{v=+v;const a=Math.min(1,Math.abs(v)/3)*.6+.15;return `<div style="background:${v<0?`rgba(255,77,94,${a})`:`rgba(60,207,142,${a})`}">${esc(n)}<b>${v>0?"+":"−"}${Math.abs(v).toFixed(2)} %</b></div>`}).join("")}
+  $("rates").innerHTML=RATES.items.length?"":'<div class="mu">Add rates in site/data/rates.json.</div>';$("rates").innerHTML+=RATES.items.map(r=>`<div class="row">${esc(r.n)}<span class="v">${esc(r.rate)}</span><span class="mu" style="min-width:110px;text-align:right;white-space:nowrap;font-size:13px">${esc(r.last)}</span></div>`).join("");
+  const c=HZ.counts,PH=[["Cyclones",c.cyclones,"var(--blu)"],["Earthquakes",c.earthquakes,"var(--amb)"],["Floods",c.floods,"var(--grn)"],["Fires",c.fires,"var(--red)"],["Droughts",c.droughts,"#e0b35a"],["Volcanoes",c.volcanoes,"var(--pur)"]],mx=Math.max(1,...PH.map(p=>+p[1]||0));
+  $("phn").textContent=(HZ.sample?"waiting · ":"")+PH.reduce((s,p)=>s+(+p[1]||0),0)+" active";
+  $("phen").innerHTML=PH.map(p=>`<div class="row"><span style="width:96px">${p[0]}</span><div class="bar"><i style="width:${(+p[1]||0)/mx*100}%;background:${p[2]}"></i></div><span class="v" style="width:28px;text-align:right">${+p[1]||0}</span></div>`).join("");
+  const R=rising(),rm=Math.max(1,...R.rows.map(r=>r[1]));
+  $("rid").textContent=R.mode==="ratio"?"outlets today vs usual":R.mode==="count"?"outlets covering it, 36 h":"";
+  $("rise").innerHTML=R.rows.length?R.rows.map(r=>`<div class="row"><span style="width:110px">${esc(r[0])}</span><div class="bar"><i style="width:${r[1]/rm*100}%;background:var(--amb)"></i></div><span class="v" style="width:42px;text-align:right">${R.mode==="count"?r[1]+"/"+OUTLETS():"×"+r[1]}</span></div>`).join(""):'<div class="mu">Not enough headlines yet.</div>';
+  const today=dayKey(Date.now());
+  $("next").innerHTML=NX.filter(n=>n.date>=today).sort((a,b)=>a.date<b.date?-1:1).slice(0,6).map(n=>`<div class="ev"><b style="white-space:nowrap">${fmtShort(n.date)}</b><div>${esc(n.what)}<div class="mu" style="font-size:13px">${esc(n.detail||"")}</div></div></div>`).join("")||'<div class="mu">Nothing scheduled yet.</div>';
+  /* globe cards */
+  const top=R.rows[0];
+  $("rc").innerHTML=`<div class="h">Rising topic <small>${R.mode==="ratio"?"vs usual":R.mode==="count"?"international, 36 h":""}</small></div>`+(top?`<div style="font-weight:600">${esc(top[0])}</div><div class="big">${R.mode==="count"?top[1]+' <span style="font-size:18px" class="mu">of '+OUTLETS()+' outlets</span>':"×"+top[1]}</div><div class="meter"><i style="width:${Math.min(100,top[1]/rm*100)}%;background:var(--amb)"></i></div>`:'<div class="mu">No data yet</div>');
+  const q=QUAKES.slice().sort((a,b)=>b.m-a.m),q0=q[0];
+  $("qc").innerHTML=`<div class="h">Earthquakes <small>${HZ.sample?"":(c.earthquakes+" · M4.5+ past day")}</small></div>`+(q0?`<div class="big">${(+q0.m).toFixed(1)} <span style="font-size:18px" class="mu">M</span></div><div style="font-weight:600">${esc(q0.p)}</div><div class="mu" style="font-size:13px">${q.slice(1,3).map(x=>esc((+x.m).toFixed(1)+" "+String(x.p).split(", ").pop())).join(" · ")}</div>`:'<div class="mu">None above M4.5</div>');
+  const tc=EVENTS.filter(e=>e.type==="TC").sort((a,b)=>(b.wind||0)-(a.wind||0))[0];
+  $("cc").innerHTML=`<div class="h">Cyclones <small>${HZ.sample?"":c.cyclones+" now"}</small></div>`+(tc?`<div class="big">${+tc.wind||"—"} <span style="font-size:18px" class="mu">km/h</span></div><div style="font-weight:600">${esc(tc.name)}</div><div class="meter"><i style="width:${Math.min(100,(+tc.wind||0)/250*100)}%;background:linear-gradient(90deg,var(--amb),var(--red))"></i></div><div class="mu" style="font-size:13px">${esc(tc.country||"")}</div>`:'<div class="mu">No active tropical cyclones</div>');
+};
+renderBrief();
+const CITIES=[["New York","America/New_York"],["London","Europe/London"],["Tokyo","Asia/Tokyo"],["Auckland","Pacific/Auckland"]];
+const tick=()=>{
+  const now=new Date();
+  $("yours").textContent="yours "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  $("upd").textContent="Updated "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  $("clocks").innerHTML=CITIES.map(([n,tz])=>{
+    const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}).formatToParts(now).map(x=>[x.type,x.value]));
+    const h=+p.hour,m=+p.minute,s=+p.second,day=h>=7&&h<19;
+    const hand=(deg,len,w,c)=>`<line x1="50" y1="50" x2="${50+len*Math.sin(deg*Math.PI/180)}" y2="${50-len*Math.cos(deg*Math.PI/180)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const ticks=Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;return `<line x1="${50+40*Math.sin(a)}" y1="${50-40*Math.cos(a)}" x2="${50+44*Math.sin(a)}" y2="${50-44*Math.cos(a)}" stroke="${day?"#07080b":"#8b91a0"}" stroke-width="2"/>`}).join("");
+    const ink=day?"#07080b":"#eef0f4";
+    return `<div><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${day?"#eef0f4":"#181b23"}"/>${ticks}${hand((h%12+m/60)*30,24,4,ink)}${hand(m*6,36,3,ink)}${hand(s*6,40,1.5,"var(--amb)")}</svg><b>${n}</b><span>${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}</span></div>`}).join("");
+};
+tick();setInterval(tick,1000);
+
+/* crises */
+const trC={rising:"var(--red)",steady:"var(--amb)",easing:"var(--grn)"};
+const trend=c=>{const L=NEWS.filter(n=>n.ts&&crisisHit(n,c)),now=Date.now(),a=L.filter(n=>now-n.ts<3*864e5).length/3,b=L.filter(n=>now-n.ts>=3*864e5&&now-n.ts<10*864e5).length/7;if(!NEWS.length||b===0)return "steady";return a>b*1.3?"rising":a<b*0.7?"easing":"steady"};
+const renderCrises=()=>{
+  const groups=[...new Set(CRISES.map(c=>c.g))];
+  $("clist").innerHTML=groups.map(g=>`<div class="grp">${esc(g)} · ${CRISES.filter(c=>c.g===g).length}</div>`+CRISES.filter(c=>c.g===g).map(c=>`<button data-id="${c.id}" class="${c.id===cur?"on":""}"><span class="dot" style="background:${trC[trend(c)]}"></span><span>${esc(c.n)}<small>${esc(c.k)} · ${(days(c.since)/365).toFixed(1)} y</small></span></button>`).join("")).join("");
+  const c=CRISES.find(x=>x.id===cur);
+  const liveN=NEWS.filter(n=>n.ts),M=liveN.filter(n=>crisisHit(n,c));
+  const st=[["Headlines · archive",liveN.length?String(M.length):"—"],["Outlets",liveN.length?String(new Set(M.map(n=>n.s)).size):"—"],["Last mention",M.length?ago(Math.min(...M.map(n=>n.m))):"—"]];
+  const series=liveN.length?Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const k=dayKey(d);return [d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}),M.filter(n=>dayKey(n.ts)===k).length]}):Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return [d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}),0]});
+  $("cdet").innerHTML=`<h2 style="margin:0 0 8px;font-size:clamp(24px,3vw,34px);line-height:1.1">${esc(c.n)}</h2>
+   <span class="tag" style="color:var(--red)">${esc(c.k)}</span><span class="tag" style="color:${trC[trend(c)]}">${trend(c)}</span><span class="mu" style="font-size:14px">since ${fmtD(c.since)} · day ${days(c.since).toLocaleString("en-GB")}</span>
+   <div style="margin-top:14px"><span class="mu" style="font-size:13px">Where it is most active</span><div style="font-weight:600;font-size:18px">${esc(c.where)}</div></div>
+   <div class="stats">${st.map(s=>`<div><span class="mu" style="font-size:13px">${esc(s[0])}</span><b>${esc(s[1])}</b></div>`).join("")}</div>
+   <div class="h">Headlines per day <small>last 14 days</small></div><div class="fig" id="cfig"><svg></svg></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:14px">
+     <div><div class="h">Sides</div>${c.sides.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</div>
+     <div><div class="h">How it went</div><div class="tl">${(liveN.length?M.slice(0,6).map(n=>[ago(n.m),n.t+" — "+n.s]):c.tl).map(t=>`<div><time>${esc(t[0])}</time><div>${esc(t[1])}</div></div>`).join("")}</div></div>
+   </div>`;
+  const s=$("cfig").querySelector("svg"),fig=$("cfig");
+  const dc=()=>{if(!fig.clientWidth)return;const W=fig.clientWidth,H=fig.clientHeight,mx=Math.max(...series.map(x=>x[1]),1),bw=W/series.length,n=series.length;
+    s.innerHTML=series.map(([lb,v],i)=>{const h=(H-22)*v/mx;
+      return `<rect x="${i*bw+2}" y="${H-20-h}" width="${bw-4}" height="${Math.max(h,v?2:0)}" rx="3" fill="var(--red)" fill-opacity="${i===n-1?1:.55}"><title>${lb}: ${v}</title></rect>`+((W>560||(n-1-i)%3===0)?`<text x="${i*bw+bw/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="#8b91a0">${lb}</text>`:"")}).join("")};
+  if(window._cro)window._cro.disconnect();window._cro=new ResizeObserver(dc);window._cro.observe(fig);
+};
+$("clist").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b){cur=b.dataset.id;renderCrises()}});
+renderCrises();
+
+/* news */
+let tp="All",rg="Everywhere";
+const renderNews=()=>{
+  const sv=$("src").value,SR=[...new Set(NEWS.map(n=>n.s))].sort();$("src").innerHTML='<option value="">All outlets ('+SR.length+')</option>'+SR.map(x=>`<option${x===sv?" selected":""}>${esc(x)}</option>`).join("");
+  const TP=["All",...new Set(NEWS.map(n=>n.tp))];if(!TP.includes(tp))tp="All";$("chips").innerHTML=["Everywhere","Portugal"].map(t=>`<button class="chip ${t===rg?"on":""}" data-r="${t}">${t}</button>`).join("")+'<span style="width:12px"></span>'+TP.map(t=>`<button class="chip ${t===tp?"on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  const q=$("q").value.trim().toLowerCase();
+  const L=NEWS.filter(n=>(tp==="All"||n.tp===tp)&&(!$("src").value||n.s===$("src").value)&&(!$("lng").value||n.lang===$("lng").value)&&(rg==="Everywhere"||n.r===rg)&&(!q||(n.t+" "+(n.o||"")+" "+n.d+" "+n.r+" "+n.s).toLowerCase().includes(q))).sort((a,b)=>a.m-b.m);
+  $("nl").innerHTML=L.length?L.map(n=>`<article class="card na" lang="${esc(n.lang||"en")}"><h3>${esc(n.t)}</h3><time>${ago(n.m)}</time><p>${esc(n.d)}</p><p style="text-align:right">${/^https:\/\//.test(n.u||"")?`<a href="${esc(n.u)}" target="_blank" rel="noopener" style="color:var(--blu)">${esc(n.s)} ↗</a>`:esc(n.s)}</p><p><span class="tag">${esc(n.tp)}</span><span class="tag">${esc(n.r)}</span>${n.lang&&n.lang!=="en"?`<span class="tag">${esc(n.lang.toUpperCase())}</span>`:""}</p></article>`).join(""):(NEWS.length?`<div class="card mu">No headlines match these filters.</div>`:`<div class="card mu">No headlines yet. The collector runs every hour on GitHub Actions.</div>`);
+};
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.r)rg=b.dataset.r;else tp=b.dataset.t;renderNews()});
+$("q").addEventListener("input",renderNews);$("src").addEventListener("change",renderNews);$("lng").addEventListener("change",renderNews);renderNews();
+
+/* politics */
+let POL=[],PCH=[],pcur="Portugal";
+const fmtD2=(d,prec)=>{if(!d)return "";const [y,m,dd]=d.split("-").map(Number),dt=new Date(y,(m||1)-1,dd||1);return prec<=9?String(y):prec===10?dt.toLocaleDateString("en-GB",{month:"long",year:"numeric"}):dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+const inOffice=d=>{if(!d)return "";const [y,m,dd]=d.split("-").map(Number),n=Math.floor((Date.now()-new Date(y,m-1,dd))/864e5);return n<0?"":n<2?"1 day":n<60?n+" days":n<730?Math.round(n/30.4)+" months":(n/365.25).toFixed(1)+" years"};
+const wd=q=>/^Q\d+$/.test(q)?"https://www.wikidata.org/wiki/"+q:"";
+const personCard=(role,p)=>`<div class="person"><span class="role">${role}</span><b>${wd(p.qid)?`<a href="${wd(p.qid)}" target="_blank" rel="noopener">${esc(p.name)}</a>`:esc(p.name)}</b><span class="mu" style="font-size:14px">${esc(p.party.join(" / ")||"No party listed")}${p.since?` · since ${fmtD2(p.since,11)} (${inOffice(p.since)})`:""}</span></div>`;
+const renderPolitics=()=>{
+  if(!POL.length)return;
+  const today=dayKey(Date.now()),lim=new Date();lim.setMonth(lim.getMonth()+6);const limK=dayKey(lim);
+  const EL=POL.flatMap(c=>c.elections.map(e=>({...e,c:c.name}))).filter(e=>e.date>=today.slice(0,e.prec<=9?4:e.prec===10?7:10)&&e.date<=limK&&e.prec>=10).sort((a,b)=>a.date.localeCompare(b.date));
+  $("pel").innerHTML=EL.length?EL.slice(0,12).map(e=>`<div class="ev" style="grid-template-columns:96px minmax(0,1fr)"><b style="white-space:nowrap">${fmtD2(e.date,e.prec)}</b><div><button class="lnk" data-c="${esc(e.c)}" style="all:unset;cursor:pointer;color:var(--blu)">${esc(e.c)}</button><div class="mu" style="font-size:13px">${esc(e.name)}</div></div></div>`).join(""):'<div class="mu">None with a confirmed date in Wikidata.</div>';
+  $("pch").innerHTML=PCH.length?PCH.slice(0,8).map(x=>`<div class="ev" style="grid-template-columns:96px minmax(0,1fr)"><b style="white-space:nowrap">${fmtShort(x.date)}</b><div><button data-c="${esc(x.country)}" style="all:unset;cursor:pointer;color:var(--blu)">${esc(x.country)}</button> · ${esc(x.role)}<div class="mu" style="font-size:13px">${esc(x.name)}${x.replaced?" replaces "+esc(x.replaced):""}</div></div></div>`).join(""):'<div class="mu">No changes recorded yet. Munin compares Wikidata day by day and lists new heads of state and government here.</div>';
+  // country list: Portugal, then countries in the news, then A–Z
+  const q=$("pq").value.trim().toLowerCase(),now=Date.now();
+  const cnt={};NEWS.filter(n=>now-n.ts<36*36e5&&!n.nat).forEach(n=>(n.c||[]).forEach(c=>{cnt[c]=(cnt[c]||0)+1}));
+  const match=c=>!q||c.name.toLowerCase().includes(q)||[...c.hos,...c.hog].some(p=>p.name.toLowerCase().includes(q));
+  const row=c=>`<button data-c="${esc(c.name)}" class="${c.name===pcur?"on":""}"><span>${esc(c.name)}<small>${esc((c.hog[0]||c.hos[0]||{name:"—"}).name)}</small></span>${cnt[c.name]?`<b class="n">${cnt[c.name]}</b>`:""}</button>`;
+  const L=POL.filter(match),home=L.filter(c=>c.name==="Portugal"),hot=L.filter(c=>cnt[c.name]&&c.name!=="Portugal").sort((a,b)=>cnt[b.name]-cnt[a.name]).slice(0,10);
+  $("plist").innerHTML=(q?"":home.map(row).join("")+(hot.length?'<div class="grp">In the news · 36 h</div>'+hot.map(row).join(""):"")+'<div class="grp">All countries</div>')+(L.map(row).join("")||'<div class="mu" style="padding:8px">No match.</div>');
+  const c=POL.find(x=>x.name===pcur)||POL[0];if(!c)return;
+  const same=c.hog.length===0;
+  const H=NEWS.filter(n=>(n.c||[]).includes(c.name)).sort((a,b)=>(b.tp==="Politics")-(a.tp==="Politics")||b.ts-a.ts).slice(0,8);
+  const ch=PCH.filter(x=>x.country===c.name).slice(0,5);
+  $("pdet").innerHTML=`<h2 style="margin:0;font-size:clamp(24px,3vw,34px);line-height:1.1">${esc(c.name)}</h2>
+    <div class="people">${c.hos.map(p=>personCard(same?"Head of state and government":"Head of state",p)).join("")}${c.hog.map(p=>personCard("Head of government",p)).join("")}${!c.hos.length&&!c.hog.length?'<div class="mu">No current office holders listed in Wikidata.</div>':""}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+      <div><div class="h">Legislature</div>${c.leg?`<div style="font-weight:600">${esc(c.leg.name)}</div><div class="mu" style="font-size:14px">${c.leg.seats?c.leg.seats+" seats":"Seat count not listed"}</div>`:'<div class="mu">Not listed</div>'}</div>
+      <div><div class="h">Upcoming elections</div>${c.elections.length?c.elections.map(e=>`<div><b>${fmtD2(e.date,e.prec)}</b> <span class="mu" style="font-size:14px">${esc(e.name)}</span></div>`).join(""):'<div class="mu">None listed for the next two years</div>'}</div>
+    </div>
+    ${ch.length?`<div class="h" style="margin-top:16px">Changes in power</div>${ch.map(x=>`<div class="row">${fmtShort(x.date)} · ${esc(x.role)}: ${esc(x.name)}</div>`).join("")}`:""}
+    <div class="h" style="margin-top:16px">In the news <small>${H.length?"politics first":""}</small></div>
+    ${H.length?H.map(n=>`<div class="row" style="align-items:flex-start"><div><a href="${esc(n.u)}" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:600">${esc(n.t)}</a><div class="mu" style="font-size:13px">${esc(n.s)} · ${ago(n.m)} · ${esc(n.tp)}</div></div></div>`).join(""):'<div class="mu">No headlines mention it in the archive.</div>'}
+    <p class="mu" style="font-size:13px;margin:14px 0 0">${wd(c.qid)?`<a href="${wd(c.qid)}" target="_blank" rel="noopener" style="color:var(--blu)">Open in Wikidata ↗</a> · `:""}Office holders and elections come from Wikidata and can lag behind the news.</p>`;
+};
+document.querySelector('section[data-v="politics"]').addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(b){pcur=b.dataset.c;$("pq").value="";renderPolitics();if(innerWidth<800)$("pdet").scrollIntoView({behavior:"smooth"})}});
+$("pq").addEventListener("input",renderPolitics);
+
+/* data from the collector (site/data/*.json) */
+const getJSON=p=>fetch(p,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+const num=v=>Number.isFinite(+v)?+v:0,str=v=>v==null?"":String(v);
+const load=async()=>{
+  const [idx,hz,mk,rt,cal,pol,pchg]=await Promise.all(["data/index.json","data/hazards.json","data/markets.json","data/rates.json","data/calendar.json","data/politics.json","data/politics-changes.json"].map(getJSON));
+  if(pol&&Array.isArray(pol.countries)){POL=pol.countries.map(c=>({name:str(c.name),iso:str(c.iso),qid:str(c.qid),hos:(c.hos||[]).map(p=>({name:str(p.name),qid:str(p.qid),since:str(p.since),party:(p.party||[]).map(str)})),hog:(c.hog||[]).map(p=>({name:str(p.name),qid:str(p.qid),since:str(p.since),party:(p.party||[]).map(str)})),leg:c.leg?{name:str(c.leg.name),seats:num(c.leg.seats)}:null,elections:(c.elections||[]).map(e=>({name:str(e.name),date:str(e.date),prec:num(e.prec)}))}));$("psrc").textContent="Source: Wikidata, updated "+new Date(pol.updated).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+". "+POL.length+" countries."}
+  if(pchg&&Array.isArray(pchg.changes))PCH=pchg.changes.map(x=>({date:str(x.date),country:str(x.country),role:str(x.role),name:str(x.name),replaced:str(x.replaced)}));
+  if(hz){QUAKES=(hz.quakes||[]).map(q=>({m:num(q.m),p:str(q.p),lon:num(q.lon),lat:num(q.lat)}));EVENTS=(hz.events||[]).map(e=>({type:str(e.type),name:str(e.name),country:str(e.country),lon:num(e.lon),lat:num(e.lat),wind:num(e.wind)}));const c=hz.counts||{};HZ={counts:{cyclones:num(c.cyclones),earthquakes:num(c.earthquakes),floods:num(c.floods),fires:num(c.fires),droughts:num(c.droughts),volcanoes:num(c.volcanoes)}}}
+  if(mk&&Array.isArray(mk.items))MK={asOf:str(mk.asOf),items:mk.items.map(i=>({n:str(i.n),v:num(i.v)}))};
+  if(rt&&Array.isArray(rt.items)){RATES={items:rt.items.map(i=>({n:str(i.n),rate:str(i.rate),last:str(i.last)}))};if(rt.updated)$("rtd").textContent="checked "+fmtShort(str(rt.updated).slice(0,10))}
+  if(cal&&Array.isArray(cal.items))NX=cal.items.map(i=>({date:str(i.date),what:str(i.what),detail:str(i.detail)}));
+  if(!idx){$("mode").textContent="No data yet: run the collector";renderBrief();renderPolitics();draw();renderNews();return}
+  const days=(idx.days||[]).slice(0,10),docs=await Promise.all(days.map(d=>getJSON("data/days/"+encodeURIComponent(d)+".json")));
+  const seen=new Set(),L=[];
+  docs.forEach(x=>(x&&x.articles||[]).forEach(a=>{if(!a||!a.t||!a.u||seen.has(a.u))return;seen.add(a.u);const ts=Date.parse(a.ts);if(!ts)return;
+    L.push({t:str(a.t),d:str(a.d),s:str(a.s),u:str(a.u),lang:str(a.lang||"en"),nat:!!a.nat,tp:str(a.tp||"Society"),r:str(a.r||"World"),c:Array.isArray(a.c)?a.c.map(str):[],ts,m:Math.round((Date.now()-ts)/6e4)})}));
+  NEWS=L.sort((a,b)=>b.ts-a.ts);
+  CRISES.forEach(c=>{c.hits=NEWS.length?NEWS.filter(n=>crisisHit(n,c)&&Date.now()-n.ts<3*864e5).length:null});
+  const F=idx.feeds||[],ok=F.filter(f=>f.ok).length,u=new Date(idx.updated);
+  $("mode").textContent=`${NEWS.length} headlines · ${ok}/${F.length} feeds · updated ${isNaN(u)?"?":u.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
+  $("fstat").innerHTML=F.map(f=>`<div class="row"><span class="dot" style="background:${f.ok?"var(--grn)":"var(--red)"}"></span>${esc(str(f.name))} <span class="mu" style="font-size:13px">${esc(str(f.lang))}</span><span class="v mu" style="font-weight:400;font-size:13px">${f.ok?num(f.count)+" items":esc(str(f.error))}</span></div>`).join("");
+  renderFeed();renderNews();renderCrises();renderBrief();renderPolitics();draw();
+};
+load();setInterval(load,15*6e4);
+
+/* routing */
+const TITLES={globe:"Overview",brief:"Morning brief",politics:"Politics",crises:"Crises",news:"News reader"};
+const route=()=>{const v=TITLES[location.hash.slice(1)]?location.hash.slice(1):"globe";
+  document.querySelectorAll("section[data-v]").forEach(s=>s.classList.toggle("show",s.dataset.v===v));
+  document.querySelectorAll(".rail a").forEach(a=>a.classList.toggle("on",a.dataset.n===v));
+  $("vt").textContent=TITLES[v];if(v==="globe")draw();if(v==="crises")renderCrises();if(v==="politics")renderPolitics()};
+addEventListener("hashchange",route);route();
+}
+</script>
+</body></html>

@@ -1,0 +1,27 @@
+{
+  "_comment": "Edit freely. kind: intl = international outlet (counts for Rising topics), national = home-country news (shown, but excluded from Rising topics). lang: en, pt, es, fr. skip: optional regex; links matching it are ignored (opinion pages, podcasts, sport...). max: items kept per run (default 15).",
+  "feeds": [
+    { "name": "BBC News", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "lang": "en", "kind": "intl" },
+    { "name": "The Guardian", "url": "https://www.theguardian.com/world/rss", "lang": "en", "kind": "intl", "skip": "/commentisfree/" },
+    { "name": "New York Times", "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "lang": "en", "kind": "intl" },
+    { "name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml", "lang": "en", "kind": "intl", "skip": "/opinions/|/sports/" },
+    { "name": "NPR", "url": "https://feeds.npr.org/1004/rss.xml", "lang": "en", "kind": "intl" },
+    { "name": "Sky News", "url": "https://feeds.skynews.com/feeds/rss/world.xml", "lang": "en", "kind": "intl" },
+    { "name": "CBS News", "url": "https://www.cbsnews.com/latest/rss/world", "lang": "en", "kind": "intl", "skip": "/video/" },
+    { "name": "ABC News", "url": "https://abcnews.com/abcnews/internationalheadlines", "lang": "en", "kind": "intl" },
+    { "name": "DW", "url": "https://rss.dw.com/rdf/rss-en-world", "lang": "en", "kind": "intl" },
+    { "name": "France 24", "url": "https://www.france24.com/en/rss", "lang": "en", "kind": "intl", "skip": "/sport/|/culture/" },
+    { "name": "Euronews", "url": "https://www.euronews.com/rss?level=theme&name=news", "lang": "en", "kind": "intl", "skip": "/video/" },
+    { "name": "South China Morning Post", "url": "https://www.scmp.com/rss/91/feed", "lang": "en", "kind": "intl", "skip": "/opinion/|/law-and-crime/" },
+    { "name": "Japan Times", "url": "https://www.japantimes.co.jp/feed/", "lang": "en", "kind": "intl", "skip": "/opinion/|/sports/|/life/|/culture/" },
+    { "name": "CNA", "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311", "lang": "en", "kind": "intl" },
+    { "name": "The Hindu", "url": "https://www.thehindu.com/news/international/feeder/default.rss", "lang": "en", "kind": "intl" },
+    { "name": "AllAfrica", "url": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf", "lang": "en", "kind": "intl" },
+    { "name": "MercoPress", "url": "https://en.mercopress.com/rss/", "lang": "en", "kind": "intl" },
+    { "name": "Le Monde", "url": "https://www.lemonde.fr/international/rss_full.xml", "lang": "fr", "kind": "intl" },
+    { "name": "RFI", "url": "https://www.rfi.fr/fr/monde/rss", "lang": "fr", "kind": "intl" },
+    { "name": "El País", "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada", "lang": "es", "kind": "intl" },
+    { "name": "RTP", "url": "https://www.rtp.pt/noticias/rss", "lang": "pt", "kind": "national", "skip": "/desporto/|/futebol|/motos/|/judo/|/selecao-nacional/|/modalidades/|/cultura/" },
+    { "name": "Observador", "url": "https://observador.pt/feed/", "lang": "pt", "kind": "national", "skip": "/opiniao/|/programas/|/especiais/" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "Edit by hand. Past dates are hidden automatically. Format: YYYY-MM-DD.",
+  "items": [
+    { "date": "2026-12-17", "what": "Bank of England rate decision", "detail": "MPC" },
+    { "date": "2027-02-07", "what": "Lagarde steps down as ECB president", "detail": "ECB" }
+  ]
+}

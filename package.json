@@ -1,0 +1,15 @@
+{
+  "name": "munin-lite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal world-news monitor: hourly RSS collector + static globe dashboard",
+  "scripts": {
+    "collect": "node scripts/collect.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "4.5.1"
+  },
+  "engines": { "node": ">=20" }
+}
