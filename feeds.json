@@ -23,9 +23,8 @@
     { "name": "El País", "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada", "lang": "es", "kind": "intl" },
     { "name": "RTP", "url": "https://www.rtp.pt/noticias/rss", "lang": "pt", "kind": "national", "skip": "/desporto/|/futebol|/motos/|/judo/|/selecao-nacional/|/modalidades/|/cultura/" },
     { "name": "Observador", "url": "https://observador.pt/feed/", "lang": "pt", "kind": "national", "skip": "/opiniao/|/programas/|/especiais/" },
-    { "name": "Happy News of the Day", "url": "https://happynewsoftheday.com/feed", "lang": "en", "kind": "happy" },
-    { "name": "Noticias Felices", "url": "https://noticiasfelices.com/feed", "lang": "es", "kind": "happy" },
-    { "name": "Positive News", "url": "https://www.positive.news/feed/", "lang": "en", "kind": "happy", "skip": "/opinion/" },
-    { "name": "Good News Network", "url": "https://www.goodnewsnetwork.org/feed/", "lang": "en", "kind": "happy" }
+    { "name": "Good News Network", "url": "https://www.goodnewsnetwork.org/feed/", "lang": "en", "kind": "happy" },
+    { "name": "Reasons to be Cheerful", "url": "https://reasonstobecheerful.world/feed/", "lang": "en", "kind": "happy" },
+    { "name": "The Optimist Daily", "url": "https://www.optimistdaily.com/feed/", "lang": "en", "kind": "happy" }
   ]
 }
