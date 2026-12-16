@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Munin</title> <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#07080b">
+<title>Munin</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#07080b">
 <meta name="claude:search" content="A simplified world-monitor app with a draggable night globe showing crisis hotspots, a daily-updated news feed, a morning-brief dashboard of widgets and a crisis detail view. You spin the globe, click hotspots, filter headlines and read live world clocks. Dark, mission-control look, like a lightweight OSINT or world events dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -18,6 +19,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:16px}
 .h{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 0 10px;font-size:15px}.h small{color:var(--mu);font-weight:400;margin-left:auto}
 .mu{color:var(--mu)}.big{font-size:clamp(34px,4vw,46px);font-weight:700;line-height:1.05}
+.gn{background:linear-gradient(160deg,#16231b,var(--p) 60%);border-color:#24402f}.gn .h{color:#8fe3b4}
+.gl{display:block;padding:7px 0;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none;line-height:1.35}.gl:last-child{border:0}.gl:hover b{color:#8fe3b4}.gl span{display:block;font-size:13px;color:var(--mu)}
+.mc details{border-bottom:1px solid var(--ln);padding:8px 0}.mc details:last-child{border:0}.mc summary{cursor:pointer;list-style:none}.mc summary::-webkit-details-marker{display:none}
+.mc summary b{display:block;line-height:1.3}.mc summary span{font-size:13px;color:var(--mu)}.mc .cov{font-size:13px;color:var(--amb);white-space:nowrap}
+.mc .alt{display:block;padding:6px 0 6px 12px;border-left:2px solid var(--ln);margin:6px 0 0 4px;color:var(--ink);text-decoration:none;font-size:14px}.mc .alt:hover{color:var(--blu)}.mc .alt i{font-style:normal;color:var(--mu);font-size:13px;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -67,6 +73,7 @@ section[data-v]{display:none}section[data-v].show{display:block}
   <div class="card fcol"><div class="h">Top stories <small id="nstory"></small></div><div class="feed" id="feed"></div></div>
   <div class="globe" id="globe"><div class="ghint">Drag to spin · click a red hotspot</div></div>
   <div class="ov">
+    <div class="card gn" id="gn"></div>
     <div class="card" id="rc"></div>
     <div class="card" id="qc"></div>
     <div class="card" id="cc"></div>
@@ -91,6 +98,8 @@ section[data-v]{display:none}section[data-v].show{display:block}
   <div class="card"><div class="h">Central bank rates <small id="rtd"></small></div><div id="rates"></div></div>
   <div class="card"><div class="h">Phenomena now <small id="phn"></small></div><div id="phen"></div></div>
   <div class="card"><div class="h">Rising topics <small id="rid">mentions vs usual</small></div><div id="rise"></div></div>
+  <div class="card gn"><div class="h">Good news <small id="gnbn"></small></div><div id="gnb"></div></div>
+  <div class="card"><div class="h">Most covered stories <small>last 48 h</small></div><div id="mcb"></div></div>
   <div class="card"><div class="h">Coming up</div><div id="next"></div></div>
   <div class="card"><div class="h">World clock <small id="yours"></small></div><div class="clocks" id="clocks"></div></div>
 </div>
@@ -151,6 +160,7 @@ section[data-v]{display:none}section[data-v].show{display:block}
 </style>
 <section data-v="news">
 <div class="nf"><input id="q" type="search" placeholder="Search country, topic, person…" aria-label="Search headlines"><select id="lng" class="chip" aria-label="Language" style="font-size:16px;color:var(--ink)"><option value="">All languages</option><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select><select id="src" class="chip" aria-label="Outlet" style="font-size:16px;color:var(--ink)"></select><div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="card mc" id="mc" style="margin-bottom:14px"></div>
 <div class="nl" id="nl"></div>
 <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Feed status</summary><div id="fstat" style="margin-top:8px"></div></details>
 </section>
@@ -276,7 +286,7 @@ const renderBrief=()=>{
   const q=QUAKES.slice().sort((a,b)=>b.m-a.m),q0=q[0];
   $("qc").innerHTML=`<div class="h">Earthquakes <small>${HZ.sample?"":(c.earthquakes+" · M4.5+ past day")}</small></div>`+(q0?`<div class="big">${(+q0.m).toFixed(1)} <span style="font-size:18px" class="mu">M</span></div><div style="font-weight:600">${esc(q0.p)}</div><div class="mu" style="font-size:13px">${q.slice(1,3).map(x=>esc((+x.m).toFixed(1)+" "+String(x.p).split(", ").pop())).join(" · ")}</div>`:'<div class="mu">None above M4.5</div>');
   const tc=EVENTS.filter(e=>e.type==="TC").sort((a,b)=>(b.wind||0)-(a.wind||0))[0];
-  $("cc").innerHTML=`<div class="h">Cyclones <small>${HZ.sample?"":c.cyclones+" now"}</small></div>`+(tc?`<div class="big">${+tc.wind||"—"} <span style="font-size:18px" class="mu">km/h</span></div><div style="font-weight:600">${esc(tc.name)}</div><div class="meter"><i style="width:${Math.min(100,(+tc.wind||0)/250*100)}%;background:linear-gradient(90deg,var(--amb),var(--red))"></i></div><div class="mu" style="font-size:13px">${esc(tc.country||"")}</div>`:'<div class="mu">No active tropical cyclones</div>');
+  $("cc").innerHTML=`<div class="h">Cyclones <small>${HZ.sample?"":c.cyclones+" now"}</small></div>`+(tc?`<div class="big">${+tc.wind||"—"} <span style="font-size:18px" class="mu">km/h</span></div><div style="font-weight:600">${esc((tc.name.match(/cyclone\s+([A-Z0-9][A-Z0-9-]+)/i)||[])[1]?"Tropical cyclone "+tc.name.match(/cyclone\s+([A-Z0-9][A-Z0-9-]+)/i)[1]:tc.name.slice(0,60))}</div><div class="meter"><i style="width:${Math.min(100,(+tc.wind||0)/250*100)}%;background:linear-gradient(90deg,var(--amb),var(--red))"></i></div><div class="mu" style="font-size:13px">${esc(tc.country||"")}</div>`:'<div class="mu">No active tropical cyclones</div>');
 };
 renderBrief();
 const CITIES=[["New York","America/New_York"],["London","Europe/London"],["Tokyo","Asia/Tokyo"],["Auckland","Pacific/Auckland"]];
@@ -322,14 +332,55 @@ const renderCrises=()=>{
 $("clist").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b){cur=b.dataset.id;renderCrises()}});
 renderCrises();
 
+/* coverage comparison: groups headlines about the same story across outlets (works across languages through shared names) */
+let HAPPY=[],CL=[],CLOF=new Map();
+const STOP=new Set("about after again against also amid among another around back because been before being between both could does down during each even ever every first from have here into just last like made make many more most much must near never next only other over says said than that their them then there these they this those through under until very week were what when where which while will with without would year years your news today despite people still since dans avec pour sans plus mais sont leur leurs elle elles nous vous comme apres avant entre contre selon depuis aussi tres encore cette toute tous tout para pelos pelas pela pelo como mais mesmo sobre entre ainda desde quando onde porque esta este estes estas isso essa esse depois antes contra segundo tambem muito sera foram seus suas nosso nossa todos todas para entre hasta desde cuando donde porque esta este estos estas pero sobre tras ante contra segun tambien muy sera fueron sus nuestro todos todas over amid says".split(" "));
+const toks=t=>[...new Set(String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOP.has(w)&&!/^\d+$/.test(w)).map(w=>w.slice(0,6)))];
+const clusterNews=()=>{
+  const now=Date.now(),items=NEWS.filter(n=>now-n.ts<48*36e5).map(n=>({n,k:toks(n.t)})).filter(x=>x.k.length>=2);
+  const cl=[];
+  for(const x of items){
+    let best=null,bs=0;
+    for(const c of cl){
+      if(x.n.c.length&&c.cs.size&&!x.n.c.some(v=>c.cs.has(v)))continue;
+      let sh=0;for(const k of x.k)if(c.base.has(k))sh++;
+      const ok=sh>=3||(sh>=2&&sh>=0.6*Math.min(x.k.length,c.seed));
+      if(ok&&sh>bs){best=c;bs=sh}
+    }
+    if(!best){best={base:new Set(x.k),seed:x.k.length,cs:new Set(x.n.c),items:[]};cl.push(best)}
+    else if(best.items.length<3)x.k.forEach(k=>best.base.add(k));
+    best.items.push(x.n);x.n.c.forEach(v=>best.cs.add(v));
+  }
+  CL=cl.map(c=>({...c,outlets:new Set(c.items.map(n=>n.s))})).filter(c=>c.outlets.size>=2).sort((a,b)=>b.outlets.size-a.outlets.size||b.items[0].ts-a.items[0].ts);
+  CLOF=new Map();CL.forEach(c=>c.items.forEach(n=>CLOF.set(n.u,c)));
+};
+const leadOf=c=>{const en=c.items.filter(n=>n.lang==="en"&&!n.nat);return (en.find(n=>toks(n.t).filter(k=>c.base.has(k)).length>=2)||en[0]||c.items[0])};
+const covNote=n=>{const c=CLOF.get(n.u);return c?`<p style="color:var(--amb);font-size:13px">Also covered by ${c.outlets.size-1} other outlet${c.outlets.size>2?"s":""}: ${esc([...c.outlets].filter(o=>o!==n.s).slice(0,5).join(", "))}${c.outlets.size>6?"…":""}</p>`:""};
+const clusterHTML=(c,open)=>{const lead=leadOf(c),per=[...c.outlets].map(o=>c.items.find(n=>n.s===o));
+  return `<details${open?" open":""}><summary><b>${esc(lead.t)}</b><span><span class="cov">${c.outlets.size} outlets</span> · ${esc([...c.outlets].slice(0,4).join(", "))}${c.outlets.size>4?"…":""} · ${ago(Math.min(...c.items.map(n=>n.m)))}</span></summary>
+  ${per.map(n=>`<a class="alt" href="${esc(n.u)}" target="_blank" rel="noopener" lang="${esc(n.lang)}">${esc(n.t)}<i>${esc(n.s)}${n.lang!=="en"?" · "+esc(n.lang.toUpperCase()):""} · ${ago(n.m)}</i></a>`).join("")}</details>`};
+const renderCoverage=()=>{
+  const big=CL.filter(c=>c.outlets.size>=3);
+  $("mc").innerHTML=`<div class="h">Most covered stories <small>same story, different outlets · last 48 h</small></div>`+(big.length?big.slice(0,8).map(c=>clusterHTML(c,false)).join(""):'<div class="mu">Not enough overlapping headlines yet.</div>');
+  $("mcb").innerHTML=big.length?'<div class="mc">'+big.slice(0,5).map(c=>clusterHTML(c,false)).join("")+'</div>':'<div class="mu">Not enough overlapping headlines yet.</div>';
+};
+const renderGood=()=>{
+  const L=HAPPY.slice().sort((a,b)=>b.ts-a.ts),link=n=>`<a class="gl" href="${esc(n.u)}" target="_blank" rel="noopener" lang="${esc(n.lang)}"><b>${esc(n.t)}</b><span>${esc(n.s)} · ${ago(n.m)}</span></a>`;
+  const empty='<div class="mu">No good news collected yet. It arrives with the next hourly run.</div>';
+  $("gn").innerHTML='<div class="h">Good news <small><button id="gnall" style="all:unset;cursor:pointer;color:#8fe3b4">see all</button></small></div>'+(L.length?L.slice(0,3).map(link).join(""):empty);
+  $("gnb").innerHTML=L.length?L.slice(0,6).map(link).join(""):empty;$("gnbn").textContent=L.length?L.length+" stories":"";
+};
+document.addEventListener("click",e=>{if(e.target.id==="gnall"){rg="Good news";location.hash="news";renderNews()}});
+
 /* news */
 let tp="All",rg="Everywhere";
 const renderNews=()=>{
-  const sv=$("src").value,SR=[...new Set(NEWS.map(n=>n.s))].sort();$("src").innerHTML='<option value="">All outlets ('+SR.length+')</option>'+SR.map(x=>`<option${x===sv?" selected":""}>${esc(x)}</option>`).join("");
-  const TP=["All",...new Set(NEWS.map(n=>n.tp))];if(!TP.includes(tp))tp="All";$("chips").innerHTML=["Everywhere","Portugal"].map(t=>`<button class="chip ${t===rg?"on":""}" data-r="${t}">${t}</button>`).join("")+'<span style="width:12px"></span>'+TP.map(t=>`<button class="chip ${t===tp?"on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  const sv=$("src").value,SR=[...new Set((rg==="Good news"?HAPPY:NEWS).map(n=>n.s))].sort();$("src").innerHTML='<option value="">All outlets ('+SR.length+')</option>'+SR.map(x=>`<option${x===sv?" selected":""}>${esc(x)}</option>`).join("");
+  const TP=rg==="Good news"?["All"]:["All",...new Set(NEWS.map(n=>n.tp))];if(!TP.includes(tp))tp="All";$("chips").innerHTML=["Everywhere","Portugal","Good news"].map(t=>`<button class="chip ${t===rg?"on":""}" data-r="${t}">${t}</button>`).join("")+'<span style="width:12px"></span>'+TP.map(t=>`<button class="chip ${t===tp?"on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
   const q=$("q").value.trim().toLowerCase();
-  const L=NEWS.filter(n=>(tp==="All"||n.tp===tp)&&(!$("src").value||n.s===$("src").value)&&(!$("lng").value||n.lang===$("lng").value)&&(rg==="Everywhere"||n.r===rg)&&(!q||(n.t+" "+(n.o||"")+" "+n.d+" "+n.r+" "+n.s).toLowerCase().includes(q))).sort((a,b)=>a.m-b.m);
-  $("nl").innerHTML=L.length?L.map(n=>`<article class="card na" lang="${esc(n.lang||"en")}"><h3>${esc(n.t)}</h3><time>${ago(n.m)}</time><p>${esc(n.d)}</p><p style="text-align:right">${/^https:\/\//.test(n.u||"")?`<a href="${esc(n.u)}" target="_blank" rel="noopener" style="color:var(--blu)">${esc(n.s)} ↗</a>`:esc(n.s)}</p><p><span class="tag">${esc(n.tp)}</span><span class="tag">${esc(n.r)}</span>${n.lang&&n.lang!=="en"?`<span class="tag">${esc(n.lang.toUpperCase())}</span>`:""}</p></article>`).join(""):(NEWS.length?`<div class="card mu">No headlines match these filters.</div>`:`<div class="card mu">No headlines yet. The collector runs every hour on GitHub Actions.</div>`);
+  const POOL=rg==="Good news"?HAPPY:NEWS;$("mc").style.display=rg==="Good news"?"none":"";
+  const L=POOL.filter(n=>(tp==="All"||n.tp===tp)&&(!$("src").value||n.s===$("src").value)&&(!$("lng").value||n.lang===$("lng").value)&&(rg==="Everywhere"||rg==="Good news"||n.r===rg)&&(!q||(n.t+" "+(n.o||"")+" "+n.d+" "+n.r+" "+n.s).toLowerCase().includes(q))).sort((a,b)=>a.m-b.m);
+  $("nl").innerHTML=L.length?L.map(n=>`<article class="card na" lang="${esc(n.lang||"en")}"><h3>${esc(n.t)}</h3><time>${ago(n.m)}</time><p>${esc(n.d)}</p>${covNote(n)}<p style="text-align:right">${/^https:\/\//.test(n.u||"")?`<a href="${esc(n.u)}" target="_blank" rel="noopener" style="color:var(--blu)">${esc(n.s)} ↗</a>`:esc(n.s)}</p><p><span class="tag">${esc(n.tp)}</span><span class="tag">${esc(n.r)}</span>${n.lang&&n.lang!=="en"?`<span class="tag">${esc(n.lang.toUpperCase())}</span>`:""}</p></article>`).join(""):(NEWS.length?`<div class="card mu">No headlines match these filters.</div>`:`<div class="card mu">No headlines yet. The collector runs every hour on GitHub Actions.</div>`);
 };
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.r)rg=b.dataset.r;else tp=b.dataset.t;renderNews()});
 $("q").addEventListener("input",renderNews);$("src").addEventListener("change",renderNews);$("lng").addEventListener("change",renderNews);renderNews();
@@ -382,17 +433,17 @@ const load=async()=>{
   if(mk&&Array.isArray(mk.items))MK={asOf:str(mk.asOf),items:mk.items.map(i=>({n:str(i.n),v:num(i.v)}))};
   if(rt&&Array.isArray(rt.items)){RATES={items:rt.items.map(i=>({n:str(i.n),rate:str(i.rate),last:str(i.last)}))};if(rt.updated)$("rtd").textContent="checked "+fmtShort(str(rt.updated).slice(0,10))}
   if(cal&&Array.isArray(cal.items))NX=cal.items.map(i=>({date:str(i.date),what:str(i.what),detail:str(i.detail)}));
-  if(!idx){$("mode").textContent="No data yet: run the collector";renderBrief();renderPolitics();draw();renderNews();return}
+  if(!idx){$("mode").textContent="No data yet: run the collector";renderBrief();renderPolitics();renderGood();renderCoverage();draw();renderNews();return}
   const days=(idx.days||[]).slice(0,10),docs=await Promise.all(days.map(d=>getJSON("data/days/"+encodeURIComponent(d)+".json")));
   const seen=new Set(),L=[];
   docs.forEach(x=>(x&&x.articles||[]).forEach(a=>{if(!a||!a.t||!a.u||seen.has(a.u))return;seen.add(a.u);const ts=Date.parse(a.ts);if(!ts)return;
-    L.push({t:str(a.t),d:str(a.d),s:str(a.s),u:str(a.u),lang:str(a.lang||"en"),nat:!!a.nat,tp:str(a.tp||"Society"),r:str(a.r||"World"),c:Array.isArray(a.c)?a.c.map(str):[],ts,m:Math.round((Date.now()-ts)/6e4)})}));
-  NEWS=L.sort((a,b)=>b.ts-a.ts);
+    L.push({hp:!!a.happy,t:str(a.t),d:str(a.d),s:str(a.s),u:str(a.u),lang:str(a.lang||"en"),nat:!!a.nat,tp:str(a.tp||"Society"),r:str(a.r||"World"),c:Array.isArray(a.c)?a.c.map(str):[],ts,m:Math.round((Date.now()-ts)/6e4)})}));
+  L.sort((a,b)=>b.ts-a.ts);HAPPY=L.filter(n=>n.hp);NEWS=L.filter(n=>!n.hp);clusterNews();
   CRISES.forEach(c=>{c.hits=NEWS.length?NEWS.filter(n=>crisisHit(n,c)&&Date.now()-n.ts<3*864e5).length:null});
   const F=idx.feeds||[],ok=F.filter(f=>f.ok).length,u=new Date(idx.updated);
   $("mode").textContent=`${NEWS.length} headlines · ${ok}/${F.length} feeds · updated ${isNaN(u)?"?":u.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
   $("fstat").innerHTML=F.map(f=>`<div class="row"><span class="dot" style="background:${f.ok?"var(--grn)":"var(--red)"}"></span>${esc(str(f.name))} <span class="mu" style="font-size:13px">${esc(str(f.lang))}</span><span class="v mu" style="font-weight:400;font-size:13px">${f.ok?num(f.count)+" items":esc(str(f.error))}</span></div>`).join("");
-  renderFeed();renderNews();renderCrises();renderBrief();renderPolitics();draw();
+  renderFeed();renderNews();renderCrises();renderBrief();renderPolitics();renderGood();renderCoverage();draw();
 };
 load();setInterval(load,15*6e4);
 

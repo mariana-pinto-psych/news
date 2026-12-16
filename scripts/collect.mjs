@@ -40,12 +40,12 @@ async function collectNews(feeds) {
         const items = parseFeed(await get(f.url));
         const skip = f.skip ? new RegExp(f.skip, "i") : null;
         const kept = items.map(i => ({ ...i, ts: Date.parse(i.date) || now }))
-          .filter(i => now - i.ts < MAX_AGE_H * 36e5 && i.ts - now < 36e5 && !(skip && skip.test(i.link)))
+          .filter(i => now - i.ts < (f.maxAgeH || (f.kind === "happy" ? 168 : MAX_AGE_H)) * 36e5 && i.ts - now < 36e5 && !(skip && skip.test(i.link)))
           .sort((a, b) => b.ts - a.ts).slice(0, f.max || 15);
         for (const i of kept) {
           const national = f.kind === "national";
           const { c, r, tp } = classify(i.title, i.desc, { national });
-          out.push({ t: cut(i.title, 220), d: cut(i.desc, 200), s: f.name, u: cleanLink(i.link), ts: new Date(i.ts).toISOString(), lang: f.lang || "en", nat: national, tp, r, c });
+          out.push({ t: cut(i.title, 220), d: cut(i.desc, 200), s: f.name, u: cleanLink(i.link), ts: new Date(i.ts).toISOString(), lang: f.lang || "en", nat: national, happy: f.kind === "happy", tp, r, c });
         }
         status.push({ name: f.name, lang: f.lang, kind: f.kind, ok: true, count: kept.length });
       } catch (e) {
