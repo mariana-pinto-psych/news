@@ -4,44 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O Jogo dos Muggles</title>
-<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter. Aparece no telemóvel um objeto do dia a dia do mundo Muggle e quem segura o telemóvel descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra, enquanto os outros adivinham contra o relógio. Antes de cada palavra há uma contagem de três segundos, e depois não há relógio. Toca à direita quando acertam e à esquerda para passar. Parecido com Taboo ou Heads Up.">
+<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter, para vários jogadores e seis rondas cada vez mais difíceis, do 1.º ao 6.º ano. Na sua vez, cada jogador vê no telemóvel um objeto do mundo Muggle e descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra; quem adivinha e quem descreveu ganham pontos. Há uma contagem antes de cada palavra, placar no fim de cada ronda e um vencedor final. Parecido com Taboo ou Heads Up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#3d0a14;--deep:#26050c;--card:#f3e6c8;--ink:#2a160c;--gold:#e8b04b;--light:#f6ead2;--ok:#2f9e5b;--pass:#d9692b}
+:root{color-scheme:dark;--bg:#3d0a14;--deep:#26050c;--card:#f3e6c8;--ink:#2a160c;--gold:#e8b04b;--light:#f6ead2;--ok:#2f9e5b;--pass:#d9692b;--line:#7a2a36}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--light);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2,.word,.big{font-family:Cinzel,Georgia,serif}
+body{margin:0;background:var(--bg);color:var(--light);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:hidden;min-height:100vh}
+h1,h2,h3,.word,.big{font-family:Cinzel,Georgia,serif}
 button{font:inherit;cursor:pointer}
-button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 [hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 48px}
+.btn{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font-family:Cinzel,serif;font-weight:800;font-size:20px;margin-top:14px}
+.btn.alt{background:transparent;color:var(--light);border:2px solid var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#home{max-width:760px;margin:0 auto;padding:28px 18px 48px}
-.hero{background:radial-gradient(circle at 50% 30%,#6a1424 0,var(--bg) 70%);border:2px solid var(--gold);border-radius:18px;padding:30px 20px 26px;text-align:center;position:relative;overflow:hidden}
-.hero svg{width:min(220px,55%);height:auto;display:block;margin:0 auto 6px}
+.hero{background:radial-gradient(circle at 50% 30%,#6a1424 0,var(--bg) 70%);border:2px solid var(--gold);border-radius:18px;padding:28px 20px 24px;text-align:center}
+.hero svg{width:50%;max-width:200px;height:auto;display:block;margin:0 auto 4px}
 .hero h1{font-size:clamp(32px,7vw,50px);line-height:1.05;margin:4px 0 10px;color:var(--gold)}
 .hero p{margin:0 auto;max-width:34em;color:#f0dcc0}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:10px;margin:20px 0}
 .steps div{background:var(--deep);border-radius:12px;padding:12px;font-size:15px}
 .steps b{display:block;color:var(--gold);font-family:Cinzel,serif;font-size:22px}
 @media(max-width:560px){.steps{grid-template-columns:1fr}}
 h2{font-size:20px;color:var(--gold);margin:26px 0 10px}
-.chips{display:flex;flex-wrap:wrap;margin:-5px}.chips .chip{margin:5px}
-.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--light)}
+.players input{width:100%;font:17px "Alegreya Sans",sans-serif;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--deep);color:var(--light);padding:8px 14px;margin-bottom:8px}
+.pm{display:flex;align-items:center}
+.pm button{width:48px;height:48px;border-radius:12px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-size:24px;font-weight:700;margin-right:10px}
+.pm span{font-size:15px;color:#d9bfa0}
+.chips{display:flex;flex-wrap:wrap;margin:-5px}
+.chip{min-height:44px;padding:8px 16px;margin:5px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--light)}
 .chip[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
-.chip small{opacity:.75;margin-left:4px}
-textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;border-radius:12px;border:2px solid #7a2a36;background:var(--deep);color:var(--light);padding:12px}
+textarea{width:100%;min-height:96px;font:16px/1.5 "Alegreya Sans",sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--deep);color:var(--light);padding:12px}
 .hint{font-size:14px;color:#d9bfa0;margin:6px 0 0}
-.start{display:block;width:100%;margin-top:28px;min-height:60px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font-family:Cinzel,serif;font-weight:800;font-size:22px}
-.start:disabled{opacity:.45;cursor:not-allowed}
-.err{color:#ffb4a2;font-size:15px;min-height:1.4em;margin:8px 0 0;text-align:center}
+.years{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px}
+.years li{background:var(--deep);border-radius:10px;padding:8px 10px;font-size:14px}
+.years b{display:block;font-family:Cinzel,serif;color:var(--gold);font-size:15px}
+@media(max-width:560px){.years{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<main id="home">
+<main id="home" class="wrap">
   <section class="hero">
     <svg viewBox="0 0 220 150" aria-hidden="true">
       <path d="M30 120 Q110 135 190 120 L175 108 Q110 118 45 108 Z" fill="#26050c"/>
@@ -50,201 +56,291 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
       <g fill="#e8b04b"><path d="M40 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M180 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M170 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
     </svg>
     <h1>O Jogo dos Muggles</h1>
-    <p>Aparece-te uma coisa do mundo Muggle. Descreve-a aos outros como se fosses um feiticeiro que nunca viu tal coisa, sem dizer a palavra. Eles tentam adivinhar.</p>
+    <p>Seis anos em Hogwarts, seis rondas cada vez mais difíceis. Na tua vez, aparece-te uma coisa do mundo Muggle: descreve-a como um feiticeiro que nunca a viu, sem dizer a palavra.</p>
   </section>
 
+  <button class="btn" id="resume" hidden>Continuar o jogo a meio</button>
+
   <div class="steps">
-    <div><b>1</b>Escolhe as categorias e carrega em Começar. Não deixes ninguém espreitar o ecrã!</div>
-    <div><b>2</b>Descreve a palavra como um feiticeiro confuso. Ex.: frigorífico → “um armário que guarda o inverno lá dentro”.</div>
-    <div><b>3</b>Adivinharam? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>. Sem pressa: só há contagem antes de cada palavra.</div>
+    <div><b>1</b>Na tua vez, só tu vês o ecrã. Há uma contagem de 3 segundos e aparece a palavra.</div>
+    <div><b>2</b>Descreve-a como um feiticeiro confuso. Ex.: frigorífico → “um armário que guarda o inverno lá dentro”.</div>
+    <div><b>3</b>Adivinharam? Toca à <strong>direita</strong> e escolhe quem acertou: ganham os dois. Para passar, toca à <strong>esquerda</strong>.</div>
   </div>
 
-  <h2>Categorias</h2>
-  <div class="chips" id="cats"></div>
+  <h2>Jogadores</h2>
+  <div class="players" id="players"></div>
+  <div class="pm"><button id="minus" aria-label="Menos um jogador">−</button><button id="plus" aria-label="Mais um jogador">+</button><span id="pcount"></span></div>
 
+  <h2>Palavras por vez</h2>
+  <div class="chips" id="per"></div>
+  <p class="hint">Quantas palavras cada pessoa descreve em cada ronda.</p>
 
-  <h2>As tuas palavras</h2>
-  <textarea id="custom" placeholder="Escreve uma palavra por linha: coisas da vossa casa, piadas da família, o que quiseres…"></textarea>
-  <p class="hint">Aparecem na categoria “As tuas palavras”. Ficam guardadas neste telemóvel.</p>
+  <h2>Os seis anos</h2>
+  <ul class="years" id="years"></ul>
 
-  <button class="start" id="go">Começar</button>
-  <p class="err" id="err" role="status"></p>
+  <h2>Ronda bónus: as vossas palavras</h2>
+  <textarea id="custom" placeholder="Uma palavra por linha: coisas da vossa casa, piadas da família… Se escreveres alguma, há uma ronda bónus no fim."></textarea>
+
+  <button class="btn" id="go">Começar o 1.º ano</button>
 </main>
 
 <style>
-#play{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation;z-index:5}
-.bar{height:12px;background:var(--deep)}
-.bar i{display:block;height:100%;width:100%;background:var(--gold);transition:width .25s linear}
-.top{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-family:Cinzel,serif;font-size:clamp(18px,3vw,26px);color:var(--gold)}
-.quit{background:transparent;border:2px solid #7a2a36;color:var(--light);border-radius:10px;min-height:44px;padding:4px 14px;font-family:"Alegreya Sans",sans-serif;font-size:15px}
-.stage{flex:1;display:grid;place-items:center;padding:10px 20px;text-align:center;position:relative}
-.word{font-weight:800;font-size:clamp(40px,11vw,130px);line-height:1.05;color:var(--card);text-shadow:0 4px 0 var(--deep);overflow-wrap:anywhere;max-width:100%}
-.cat{font-size:clamp(15px,2.4vw,22px);color:var(--gold);margin-top:10px;letter-spacing:.02em}
-.zones{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr}
-.zones button{border:0;background:transparent;color:transparent;position:relative}
-.zones span{position:absolute;bottom:14px;font-size:15px;color:#e7c9a8;opacity:.8;font-family:"Alegreya Sans",sans-serif}
+.center{min-height:100vh;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.yr{font-size:clamp(44px,12vw,84px);color:var(--gold);line-height:1;margin:0}
+.sub{font-size:clamp(18px,3.5vw,24px);margin:12px 0 6px;color:var(--card)}
+.stars{font-size:28px;color:var(--gold);letter-spacing:4px;margin:6px 0}
+.pts{display:inline-block;background:var(--deep);border:2px solid var(--gold);border-radius:999px;padding:6px 16px;margin:10px auto 0;font-size:16px}
+.who{font-family:Cinzel,serif;font-size:clamp(34px,9vw,64px);color:var(--card);line-height:1.1;margin:8px 0;overflow-wrap:anywhere}
+.small{color:#d9bfa0;font-size:16px;margin:4px 0}
+</style>
+<section id="intro" class="wrap center" hidden>
+  <p class="small">Ronda <span id="rnum"></span></p>
+  <h2 class="yr" id="ytitle"></h2>
+  <p class="sub" id="ysub"></p>
+  <div class="stars" id="ystars"></div>
+  <div><span class="pts" id="ypts"></span></div>
+  <button class="btn" id="rstart">Começar a ronda</button>
+</section>
+
+<section id="hand" class="wrap center" hidden>
+  <p class="small" id="hyear"></p>
+  <p class="small">Passa o telemóvel a</p>
+  <div class="who" id="hname"></div>
+  <p class="small" id="hinfo"></p>
+  <button class="btn" id="ready">Estou pronto, mostra a palavra</button>
+  <button class="btn alt" id="hquit">Terminar o jogo</button>
+</section>
+
+<style>
+#play{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;touch-action:manipulation;z-index:5}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-family:Cinzel,serif;font-size:clamp(15px,2.6vw,22px);color:var(--gold)}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 20px;text-align:center;position:relative}
+.word{font-weight:800;font-size:clamp(38px,10vw,120px);line-height:1.05;color:var(--card);text-shadow:0 4px 0 var(--deep);overflow-wrap:anywhere;max-width:100%}
+.lvl{font-size:clamp(15px,2.4vw,20px);color:var(--gold);margin-top:10px}
+.zones{position:absolute;top:0;left:0;right:0;bottom:0;display:flex}
+.zones button{flex:1;border:0;background:transparent;position:relative}
+.zones span{position:absolute;bottom:16px;font-size:16px;color:#e7c9a8}
 .zl span{left:16px}.zr span{right:16px}
-.flash{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-family:Cinzel,serif;font-weight:800;font-size:clamp(48px,12vw,140px);color:#fff;pointer-events:none;opacity:0;transition:opacity .15s}
+.flash{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-weight:800;font-size:clamp(34px,9vw,100px);color:#fff;pointer-events:none;opacity:0;transition:opacity .15s;text-align:center;padding:16px}
 .flash.ok{background:var(--ok);opacity:1}.flash.pass{background:var(--pass);opacity:1}
-.count{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;align-content:center;gap:10px;background:var(--bg);text-align:center;padding:20px}
-.count .big{font-size:clamp(80px,22vw,220px);color:var(--gold);line-height:1}
-.count p{margin:0;font-size:clamp(18px,3vw,28px)}
+.overlay{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:20px;overflow:auto}
+.count .big{font-size:clamp(80px,22vw,200px);color:var(--gold);line-height:1}
+.count p{margin:8px 0 0;font-size:clamp(18px,3vw,26px)}
+.pick h3{color:var(--gold);font-size:clamp(22px,5vw,34px);margin:0 0 14px}
+.pick .list{width:100%;max-width:520px}
+.pick .list button{display:block;width:100%;min-height:56px;margin:0 0 10px;border-radius:14px;border:2px solid var(--gold);background:var(--deep);color:var(--light);font-family:Cinzel,serif;font-weight:800;font-size:20px}
+.pick .undo{background:transparent;border:0;color:#d9bfa0;text-decoration:underline;min-height:44px;font-size:16px}
 </style>
 <section id="play" hidden aria-live="polite">
-  <div class="top"><span id="score">0 ✓</span><button class="quit" id="quit">Terminar</button></div>
+  <div class="top"><span id="pwho"></span><span id="pword"></span></div>
   <div class="stage">
-    <div><div class="word" id="word"></div><div class="cat" id="wcat"></div></div>
+    <div><div class="word" id="word"></div><div class="lvl" id="plvl"></div></div>
     <div class="zones">
       <button class="zl" id="passBtn" aria-label="Passar"><span>← Passa</span></button>
-      <button class="zr" id="okBtn" aria-label="Certo"><span>Certo →</span></button>
+      <button class="zr" id="okBtn" aria-label="Adivinharam"><span>Adivinharam →</span></button>
     </div>
     <div class="flash" id="flash"></div>
-    <div class="count" id="count"><div class="big" id="cnum">3</div><p id="ctext">Prepara a tua melhor voz de feiticeiro!</p></div>
+    <div class="overlay pick" id="pick" hidden><h3>Quem adivinhou?</h3><div class="list" id="plist"></div><button class="undo" id="undo">Afinal não, voltar à palavra</button></div>
+    <div class="overlay count" id="count"><div class="big" id="cnum">3</div><p id="ctext"></p></div>
   </div>
 </section>
 
 <style>
-#end{max-width:760px;margin:0 auto;padding:28px 18px 48px;text-align:center}
-#end .big{font-size:clamp(64px,16vw,120px);color:var(--gold);line-height:1;margin:10px 0}
-#end h2{font-size:clamp(26px,5vw,36px);color:var(--card);margin:0}
-.res{list-style:none;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;text-align:left}
-.res li{background:var(--deep);border-radius:10px;padding:10px 12px;border-left:6px solid var(--ok)}
-.res li.p{border-left-color:var(--pass);opacity:.8}
-.row{display:flex;flex-wrap:wrap;margin:-5px}.row button{margin:5px}
-.row button{flex:1;min-height:56px;border-radius:14px;font-family:Cinzel,serif;font-weight:800;font-size:18px}
-.again{background:var(--gold);color:var(--ink);border:0}
-.back{background:transparent;color:var(--light);border:2px solid var(--gold)}
+.board h2{font-size:clamp(28px,6vw,42px);color:var(--gold);margin:0 0 4px;text-align:center}
+.board .small{text-align:center}
+.rank{list-style:none;padding:0;margin:20px 0}
+.rank li{display:flex;align-items:center;background:var(--deep);border-radius:12px;padding:10px 14px;margin-bottom:8px;position:relative;overflow:hidden}
+.rank .fill{position:absolute;top:0;left:0;bottom:0;background:rgba(232,176,75,.18)}
+.rank .n{position:relative;font-family:Cinzel,serif;color:var(--gold);width:2.2em;font-weight:800}
+.rank .nm{position:relative;flex:1;font-size:18px;overflow-wrap:anywhere}
+.rank .sc{position:relative;font-family:Cinzel,serif;font-weight:800;font-size:22px;color:var(--card)}
+.rank li.first{border:2px solid var(--gold)}
+.champ{text-align:center;font-family:Cinzel,serif;font-size:clamp(30px,8vw,56px);color:var(--card);line-height:1.1;margin:6px 0 0;overflow-wrap:anywhere}
 </style>
-<section id="end" hidden>
-  <h2 id="verdict"></h2>
-  <div class="big" id="final">0</div>
-  <p>palavras certas</p>
-  <ul class="res" id="res"></ul>
-  <div class="row"><button class="again" id="again">Jogar outra vez</button><button class="back" id="back">Mudar categorias</button></div>
+<section id="board" class="wrap board" hidden>
+  <h2 id="btitle"></h2>
+  <p class="small" id="bsub"></p>
+  <ol class="rank" id="brank"></ol>
+  <button class="btn" id="bnext"></button>
+  <button class="btn alt" id="bbonus" hidden>Ronda bónus: as vossas palavras</button>
+</section>
+
+<section id="final" class="wrap board" hidden>
+  <p class="small">E o título de Feiticeiro do Ano vai para…</p>
+  <div class="champ" id="champ"></div>
+  <ol class="rank" id="frank"></ol>
+  <button class="btn" id="again">Jogar outra vez</button>
+  <button class="btn alt" id="setup">Mudar jogadores</button>
 </section>
 
 <script>
 {
-const W={
- 'Em casa':['Frigorífico','Micro-ondas','Aspirador','Máquina de lavar roupa','Torradeira','Secador de cabelo','Comando da televisão','Ferro de engomar','Chaleira elétrica','Máquina de café','Lâmpada','Tomada','Ventoinha','Aquecedor','Autoclismo','Escova de dentes elétrica','Despertador','Campainha','Fogão','Máquina de lavar loiça','Interruptor','Chuveiro'],
- 'Tecnologia':['Telemóvel','Computador','Auscultadores','Carregador','Impressora','Wi-Fi','Palavra-passe','Selfie','Emoji','Consola de jogos','Televisão','Rato do computador','Pen USB','GPS','YouTube','Mensagem de voz','Videochamada','Máquina fotográfica','Calculadora','Código QR','Bateria descarregada','Atualização do telemóvel'],
- 'Transportes e rua':['Carro','Autocarro','Metro','Comboio','Avião','Bicicleta','Trotinete elétrica','Elevador','Escada rolante','Semáforo','Passadeira','Multibanco','Bomba de gasolina','Portagem','Parquímetro','Cinto de segurança','Táxi','Polícia de trânsito'],
- 'Comida e bebida':['Pizza','Hambúrguer','Pipocas','Refrigerante','Gelado','Batatas fritas','Pastilha elástica','Café','Sushi','Francesinha','Pastel de nata','Cereais','Ketchup','Comida de take-away','Chocolate quente','Sumo de pacote'],
- 'Diversão e desporto':['Futebol','Cinema','Karaoke','Praia','Piscina','Parque de diversões','Montanha-russa','Ginásio','Ténis','Centro comercial','Bowling','Concerto','Festival de música','Árvore de Natal','Fogo de artifício','Selfie de grupo'],
- 'Escola':['Fotocopiadora','Agrafador','Quadro branco','Caneta','Fita-cola','Post-it','Mochila','Cacifo','Cantina','Teste surpresa','Trabalho de casa','Campainha do intervalo','Marcador fluorescente','Corretor']
-};
-const CUST='As tuas palavras';
+const ROUNDS=[
+ {t:'1.º Ano',s:'Coisas que qualquer Muggle conhece',pts:1,w:['Frigorífico','Telemóvel','Carro','Bicicleta','Pizza','Televisão','Lâmpada','Autocarro','Gelado','Escova de dentes','Óculos de sol','Guarda-chuva','Relógio de pulso','Avião','Comboio','Torradeira','Elevador','Mochila','Hambúrguer','Bola de futebol']},
+ {t:'2.º Ano',s:'Engenhocas lá de casa',pts:1,w:['Micro-ondas','Aspirador','Secador de cabelo','Máquina de lavar roupa','Comando da televisão','Chaleira elétrica','Despertador','Campainha','Ferro de engomar','Máquina de café','Fogão','Chuveiro','Interruptor','Máquina de lavar loiça','Ventoinha','Aquecedor','Autoclismo','Tomada']},
+ {t:'3.º Ano',s:'Lá fora, no mundo Muggle',pts:2,w:['Semáforo','Escada rolante','Multibanco','Passadeira','Bomba de gasolina','Portagem','Parquímetro','Cinto de segurança','Trotinete elétrica','Metro','Centro comercial','Montanha-russa','Piscina','Ginásio','Cinema','Karaoke','Táxi','Supermercado']},
+ {t:'4.º Ano',s:'Objetos curiosos e pequenos',pts:2,w:['Agrafador','Fita-cola','Post-it','Fotocopiadora','Impressora','Calculadora','Carregador','Auscultadores','Pen USB','Máquina fotográfica','Consola de jogos','Pastilha elástica','Pipocas','Ketchup','Marcador fluorescente','Corretor','Pilhas','Cartão de cidadão']},
+ {t:'5.º Ano',s:'Magia Muggle invisível',pts:3,w:['Wi-Fi','Palavra-passe','Selfie','Emoji','GPS','Código QR','Videochamada','Mensagem de voz','Bateria descarregada','Modo avião','Captura de ecrã','Notificação','Bluetooth','Rede social','Download','Atualização do telemóvel','Previsão do tempo','Anúncio publicitário']},
+ {t:'6.º Ano',s:'Só para feiticeiros de elite',pts:3,w:['Inteligência artificial','Algoritmo','Criptomoeda','Influencer','Podcast','Streaming','Dados na nuvem','Spoiler','Meme','Notícias falsas','Spam','Termos e condições','Hashtag','Vírus informático','Teletrabalho','Captcha','Modo escuro','Subscrição mensal','Black Friday','Engarrafamento']}
+];
+const BONUS={t:'Ronda bónus',s:'As vossas palavras',pts:2,w:[]};
+const KEY='muggles-v2';
 const $=id=>document.getElementById(id);
-let S={cats:Object.keys(W),time:60,custom:''};
-let G=null,actx=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let D={names:['Jogador 1','Jogador 2','Jogador 3','Jogador 4','Jogador 5'],per:2,custom:''};
+let G=null,scr='home',actx=null,timer=null,qarm=false;
 
-function save(){try{localStorage.setItem('muggles',JSON.stringify(S))}catch(e){}}
-function load(d){
-  if(d&&d.cats)S=Object.assign(S,d);
-  else{try{const v=JSON.parse(localStorage.getItem('muggles')||'null');if(v&&v.cats)S=Object.assign(S,v)}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({D:D,G:G,scr:scr}))}catch(e){}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function customList(){return D.custom.split('\n').map(x=>x.trim()).filter(Boolean)}
+function round(){return G.r<ROUNDS.length?ROUNDS[G.r]:Object.assign({},BONUS,{w:customList()})}
+function n(){return G.names.length}
+function cur(){return (G.start+G.k)%n()}
+function show(id){scr=id;['home','intro','hand','play','board','final'].forEach(x=>{$(x).hidden=x!==id});window.scrollTo(0,0);save()}
+function beep(f,d){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.stop(actx.currentTime+d)}catch(e){}}
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+
+function drawSetup(){
+  $('players').innerHTML=D.names.map((nm,i)=>`<input id="p${i}" value="${esc(nm)}" aria-label="Nome do jogador ${i+1}" maxlength="24" autocomplete="off">`).join('');
+  D.names.forEach((nm,i)=>{$('p'+i).oninput=e=>{D.names[i]=e.target.value;save()}});
+  $('pcount').textContent=D.names.length+' jogadores';
+  $('per').innerHTML=[1,2,3].map(v=>`<button class="chip" data-v="${v}" aria-pressed="${D.per===v}">${v} ${v===1?'palavra':'palavras'}</button>`).join('');
+  Array.prototype.forEach.call($('per').querySelectorAll('button'),b=>{b.onclick=()=>{D.per=+b.dataset.v;save();drawSetup()}});
+  $('years').innerHTML=ROUNDS.map((r,i)=>`<li><b>${r.t}</b>${esc(r.s)}<br>${'★'.repeat(i+1)} · ${r.pts} ${r.pts===1?'ponto':'pontos'}</li>`).join('');
+  $('custom').value=D.custom;
+  $('resume').hidden=!G;
 }
-function fixCats(){const ok=[...Object.keys(W),CUST];S.cats=S.cats.filter(c=>ok.includes(c));if(!S.cats.length)S.cats=Object.keys(W)}
-function customList(){return S.custom.split('\n').map(x=>x.trim()).filter(Boolean)}
+$('plus').onclick=()=>{if(D.names.length<10){D.names.push('Jogador '+(D.names.length+1));save();drawSetup()}};
+$('minus').onclick=()=>{if(D.names.length>2){D.names.pop();save();drawSetup()}};
+$('custom').oninput=e=>{D.custom=e.target.value;save()};
 
-function drawChips(){
-  const all=[...Object.keys(W),CUST];
-  $('cats').innerHTML=all.map((c,i)=>{
-    const n=c===CUST?customList().length:W[c].length;
-    return `<button class="chip" data-c="${i}" aria-pressed="${S.cats.includes(c)}">${c}<small>${n}</small></button>`}).join('');
-  $('cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    const c=all[+b.dataset.c];
-    S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];
-    save();drawChips();
-  });
+function newGame(){
+  const names=D.names.map((x,i)=>x.trim()||('Jogador '+(i+1)));
+  G={names:names,per:D.per,r:0,k:0,wi:0,start:0,scores:names.map(()=>0),deck:[],word:'',log:[],began:false};
+  goIntro();
 }
+$('go').onclick=newGame;
+$('resume').onclick=()=>{if(!G)return;if(G.done)goBoard();else if(!G.began)goIntro();else goHand()};
 
-function pool(){
-  let p=[];
-  S.cats.forEach(c=>{
-    const list=c===CUST?customList():(W[c]||[]);
-    list.forEach(w=>p.push({w,c}));
-  });
-  for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
-  return p;
+function goIntro(){
+  const R=round(),bonus=G.r>=ROUNDS.length;
+  G.began=false;G.done=false;
+  $('rnum').textContent=bonus?'bónus':(G.r+1)+' de '+ROUNDS.length;
+  $('ytitle').textContent=R.t;
+  $('ysub').textContent=R.s;
+  $('ystars').textContent=bonus?'✦':'★'.repeat(G.r+1)+'☆'.repeat(ROUNDS.length-G.r-1);
+  $('ypts').textContent='Cada palavra adivinhada vale '+R.pts+(R.pts===1?' ponto':' pontos')+' para quem descreve e para quem adivinha';
+  G.start=G.r%n();
+  show('intro');
 }
+$('rstart').onclick=()=>{G.k=0;G.wi=0;G.began=true;G.deck=shuffle(round().w);goHand()};
 
-function beep(f,d){
-  try{
-    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
-    const o=actx.createOscillator(),g=actx.createGain();
-    o.frequency.value=f;o.type='triangle';g.gain.value=.15;
-    o.connect(g);g.connect(actx.destination);o.start();
-    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.stop(actx.currentTime+d);
-  }catch(e){}
+function goHand(){
+  const R=round();
+  $('hyear').textContent=R.t+' · '+R.s;
+  $('hname').textContent=G.names[cur()];
+  $('hinfo').textContent='Vez '+(G.k+1)+' de '+n()+' nesta ronda · '+G.per+(G.per===1?' palavra':' palavras')+' para descrever. Só tu podes ver o ecrã!';
+  qarm=false;$('hquit').textContent='Terminar o jogo';
+  show('hand');
 }
-function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+$('ready').onclick=()=>{beep(660,.05);countdown(true)};
+$('hquit').onclick=()=>{if(!qarm){qarm=true;$('hquit').textContent='Tens a certeza? Toca outra vez';return}goFinal()};
 
-function show(id){['home','play','end'].forEach(x=>$(x).hidden=x!==id);window.scrollTo(0,0)}
-
-function start(){
-  const p=pool();
-  if(!p.length){$('err').textContent='Escolhe pelo menos uma categoria com palavras.';return}
-  $('err').textContent='';
-  G={p,i:-1,log:[],live:false};
-  show('play');
-  $('score').textContent='0 ✓';
-  countdown(true);
-}
 function countdown(first){
-  if(!G)return;
+  show('play');
   G.live=false;
-  $('word').textContent='';$('wcat').textContent='';
+  $('pick').hidden=true;
+  $('word').textContent='';$('plvl').textContent='';
+  $('pwho').textContent=G.names[cur()];
+  $('pword').textContent='Palavra '+(G.wi+1)+' de '+G.per;
   $('ctext').textContent=first?'Prepara a tua melhor voz de feiticeiro!':'Próxima palavra…';
   $('count').hidden=false;
-  let n=3;$('cnum').textContent=n;beep(520,.15);
-  clearInterval(G.cd);
-  G.cd=setInterval(()=>{
-    n--;
-    if(!G)return;
-    if(n>0){$('cnum').textContent=n;beep(520,.15)}
-    else{clearInterval(G.cd);$('count').hidden=true;beep(880,.25);next();G.live=true}
+  let c=3;$('cnum').textContent=c;beep(520,.15);
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    c--;
+    if(c>0){$('cnum').textContent=c;beep(520,.15)}
+    else{clearInterval(timer);$('count').hidden=true;beep(880,.25);showWord()}
   },1000);
 }
-function next(){
-  G.i++;
-  if(G.i>=G.p.length){G.p=pool();G.i=0}
-  const it=G.p[G.i];
-  $('word').textContent=it.w;$('wcat').textContent=it.c;
+function showWord(){
+  if(!G.deck.length)G.deck=shuffle(round().w);
+  G.word=G.deck.pop();
+  $('word').textContent=G.word;
+  $('plvl').textContent=round().t;
+  G.live=true;save();
 }
-function mark(ok){
+$('okBtn').onclick=()=>{
   if(!G||!G.live)return;
   G.live=false;
-  G.log.push({w:G.p[G.i].w,ok});
-  const f=$('flash');f.textContent=ok?'Certo!':'Passa';f.className='flash '+(ok?'ok':'pass');
-  ok?(beep(990,.18),buzz(60)):(beep(300,.2),buzz([30,40,30]));
-  $('score').textContent=G.log.filter(x=>x.ok).length+' ✓';
-  setTimeout(()=>{f.className='flash';if(G)countdown(false)},650);
+  const me=cur();
+  $('plist').innerHTML=G.names.map((nm,i)=>i===me?'':`<button data-i="${i}">${esc(nm)}</button>`).join('');
+  Array.prototype.forEach.call($('plist').querySelectorAll('button'),b=>{b.onclick=()=>award(+b.dataset.i)});
+  $('pick').hidden=false;
+};
+$('undo').onclick=()=>{$('pick').hidden=true;G.live=true};
+$('passBtn').onclick=()=>{
+  if(!G||!G.live)return;
+  G.live=false;
+  G.log.push({w:G.word,by:cur(),to:-1});
+  flash('Passa','pass');beep(300,.2);buzz([30,40,30]);
+  setTimeout(after,700);
+};
+function award(i){
+  const p=round().pts,me=cur();
+  G.scores[me]+=p;G.scores[i]+=p;
+  G.log.push({w:G.word,by:me,to:i});
+  $('pick').hidden=true;
+  flash('+'+p+' para '+G.names[me]+' e '+G.names[i],'ok');beep(990,.18);buzz(60);
+  setTimeout(after,1200);
 }
-function finish(){
-  if(G)clearInterval(G.cd);
-  if(!G)return show('home');
-  G.live=false;beep(440,.5);
-  const ok=G.log.filter(x=>x.ok).length;
-  $('final').textContent=ok;
-  $('verdict').textContent=ok>=12?'Feiticeira lendária!':ok>=7?'Muito bem, aprendiz!':ok>=3?'Os Muggles ficaram confusos… mas perceberam':'Os Dementores levaram-te as palavras';
-  $('res').innerHTML=G.log.map(x=>`<li class="${x.ok?'':'p'}">${x.ok?'✓':'↷'} ${x.w.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}</li>`).join('')||'<li class="p">Nenhuma palavra jogada</li>';
-  G=null;show('end');
+function flash(t,c){const f=$('flash');f.textContent=t;f.className='flash '+c;setTimeout(()=>{f.className='flash'},c==='ok'?1100:650)}
+function after(){
+  G.wi++;
+  if(G.wi<G.per){countdown(false);return}
+  G.wi=0;G.k++;
+  if(G.k<n())goHand();else{G.done=true;goBoard()}
 }
 
-$('custom').addEventListener('input',e=>{S.custom=e.target.value;save();drawChips()});
-$('go').onclick=start;
-$('again').onclick=start;
-$('back').onclick=()=>show('home');
-$('okBtn').onclick=()=>mark(true);
-$('passBtn').onclick=()=>mark(false);
-$('quit').onclick=finish;
-addEventListener('keydown',e=>{
-  if($('play').hidden)return;
-  if(e.key==='ArrowRight'||e.key===' ')mark(true);
-  if(e.key==='ArrowLeft')mark(false);
-});
+function rankHTML(){
+  const max=Math.max.apply(null,G.scores.concat([1]));
+  const order=G.names.map((nm,i)=>({nm:nm,s:G.scores[i]})).sort((a,b)=>b.s-a.s);
+  let pos=0,last=null;
+  return order.map((o,idx)=>{if(o.s!==last){pos=idx+1;last=o.s}return `<li class="${pos===1?'first':''}"><span class="fill" style="width:${o.s/max*100}%"></span><span class="n">${pos}.º</span><span class="nm">${esc(o.nm)}</span><span class="sc">${o.s}</span></li>`}).join('');
+}
+function goBoard(){
+  const R=round(),bonus=G.r>=ROUNDS.length,last=G.r===ROUNDS.length-1;
+  $('btitle').textContent='Fim do '+(bonus?'bónus':R.t);
+  $('bsub').textContent=bonus?'Afinal, quem conhece melhor as vossas coisas?':last?'Acabaram os seis anos em Hogwarts.':'O '+ROUNDS[G.r+1].t+' vai ser mais difícil…';
+  $('brank').innerHTML=rankHTML();
+  $('bnext').textContent=bonus||last?'Ver o vencedor':'Passar ao '+ROUNDS[G.r+1].t;
+  $('bbonus').hidden=!(last&&customList().length);
+  show('board');
+}
+$('bnext').onclick=()=>{if(G.r>=ROUNDS.length-1)goFinal();else{G.r++;goIntro()}};
+$('bbonus').onclick=()=>{G.r=ROUNDS.length;goIntro()};
 
-load(null);fixCats();$('custom').value=S.custom;drawChips();
+function goFinal(){
+  if(!G){show('home');return}
+  clearInterval(timer);
+  const top=Math.max.apply(null,G.scores);
+  const winners=G.names.filter((nm,i)=>G.scores[i]===top);
+  $('champ').textContent=top===0?'Ninguém… ainda!':winners.join(' e ');
+  $('frank').innerHTML=rankHTML();
+  show('final');beep(660,.2);setTimeout(()=>beep(880,.2),200);setTimeout(()=>beep(1100,.35),400);
+}
+$('again').onclick=()=>{G=null;newGame()};
+$('setup').onclick=()=>{G=null;show('home');drawSetup()};
+
+function boot(d){
+  let s=d&&d.D?d:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){s=null}}
+  if(s&&s.D){D=Object.assign(D,s.D);G=s.G||null;scr=s.scr||'home'}
+  if(scr==='final')G=null;
+  drawSetup();
+  show('home');
+}
+boot({});
 }
 </script>
 </body>
