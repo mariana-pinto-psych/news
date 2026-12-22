@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Jogo dos Muggles</title>
+<meta name="description" content="Um jogo de festa para adivinhar palavras do mundo de Harry Potter, em português europeu. Uma pessoa segura o telemóvel na testa, a palavra aparece em letras grandes para os outros, que dão pistas até ela adivinhar. Toca à direita quando acerta e à esquerda para passar, contra o relógio. Parecido com Heads Up ou o jogo do Quem Sou Eu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3d0a14;--deep:#26050c;--card:#f3e6c8;--ink:#2a160c;--gold:#e8b04b;--light:#f6ead2;--ok:#2f9e5b;--pass:#d9692b}
+*{box-sizing:border-box;min-width:0}
+.word,.cat{-webkit-hyphens:none}
+body{margin:0;background:var(--bg);color:var(--light);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.word,.big{font-family:Cinzel,Georgia,serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{max-width:760px;margin:0 auto;padding:28px 18px 48px}
+.hero{background:radial-gradient(circle at 50% 30%,#6a1424 0,var(--bg) 70%);border:2px solid var(--gold);border-radius:18px;padding:30px 20px 26px;text-align:center;position:relative;overflow:hidden}
+.hero svg{width:min(220px,55%);height:auto;display:block;margin:0 auto 6px}
+.hero h1{font-size:clamp(32px,7vw,50px);line-height:1.05;margin:4px 0 10px;color:var(--gold)}
+.hero p{margin:0 auto;max-width:34em;color:#f0dcc0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0}
+.steps div{background:var(--deep);border-radius:12px;padding:12px;font-size:15px}
+.steps b{display:block;color:var(--gold);font-family:Cinzel,serif;font-size:22px}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+h2{font-size:20px;color:var(--gold);margin:26px 0 10px}
+.chips{display:flex;flex-wrap:wrap;margin:-5px}.chips .chip{margin:5px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--light)}
+.chip[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}
+.chip small{opacity:.75;margin-left:4px}
+textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;border-radius:12px;border:2px solid #7a2a36;background:var(--deep);color:var(--light);padding:12px}
+.hint{font-size:14px;color:#d9bfa0;margin:6px 0 0}
+.start{display:block;width:100%;margin-top:28px;min-height:60px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font-family:Cinzel,serif;font-weight:800;font-size:22px}
+.start:disabled{opacity:.45;cursor:not-allowed}
+.err{color:#ffb4a2;font-size:15px;min-height:1.4em;margin:8px 0 0;text-align:center}
+</style>
+<main id="home">
+  <section class="hero">
+    <svg viewBox="0 0 220 150" aria-hidden="true">
+      <path d="M30 120 Q110 135 190 120 L175 108 Q110 118 45 108 Z" fill="#26050c"/>
+      <path d="M60 110 Q85 70 100 25 Q104 14 112 20 Q122 60 160 110 Q110 122 60 110Z" fill="#26050c" stroke="#e8b04b" stroke-width="3"/>
+      <path d="M70 100 Q112 110 152 100" fill="none" stroke="#e8b04b" stroke-width="5"/>
+      <g fill="#e8b04b"><path d="M40 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M180 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M170 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+    </svg>
+    <h1>O Jogo dos Muggles</h1>
+    <p>Põe o telemóvel na testa sem espreitar. Os outros dão pistas, tu adivinhas a palavra antes que o tempo acabe.</p>
+  </section>
+
+  <div class="steps">
+    <div><b>1</b>Escolhe as categorias e carrega em Começar.</div>
+    <div><b>2</b>Encosta o telemóvel à testa, com o ecrã virado para os outros.</div>
+    <div><b>3</b>Acertaste? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>.</div>
+  </div>
+
+  <h2>Categorias</h2>
+  <div class="chips" id="cats"></div>
+
+  <h2>Tempo por ronda</h2>
+  <div class="chips" id="times"></div>
+
+  <h2>As tuas palavras</h2>
+  <textarea id="custom" placeholder="Escreve uma palavra por linha: piadas da família, nomes de amigos, o que quiseres…"></textarea>
+  <p class="hint">Aparecem na categoria “As tuas palavras”. Ficam guardadas neste telemóvel.</p>
+
+  <button class="start" id="go">Começar</button>
+  <p class="err" id="err" role="status"></p>
+</main>
+
+<style>
+#play{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation;z-index:5}
+.bar{height:12px;background:var(--deep)}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);transition:width .25s linear}
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-family:Cinzel,serif;font-size:clamp(18px,3vw,26px);color:var(--gold)}
+.quit{background:transparent;border:2px solid #7a2a36;color:var(--light);border-radius:10px;min-height:44px;padding:4px 14px;font-family:"Alegreya Sans",sans-serif;font-size:15px}
+.stage{flex:1;display:grid;place-items:center;padding:10px 20px;text-align:center;position:relative}
+.word{font-weight:800;font-size:clamp(40px,11vw,130px);line-height:1.05;color:var(--card);text-shadow:0 4px 0 var(--deep);overflow-wrap:anywhere;max-width:100%}
+.cat{font-size:clamp(15px,2.4vw,22px);color:var(--gold);margin-top:10px;letter-spacing:.02em}
+.zones{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr}
+.zones button{border:0;background:transparent;color:transparent;position:relative}
+.zones span{position:absolute;bottom:14px;font-size:15px;color:#e7c9a8;opacity:.8;font-family:"Alegreya Sans",sans-serif}
+.zl span{left:16px}.zr span{right:16px}
+.flash{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-family:Cinzel,serif;font-weight:800;font-size:clamp(48px,12vw,140px);color:#fff;pointer-events:none;opacity:0;transition:opacity .15s}
+.flash.ok{background:var(--ok);opacity:1}.flash.pass{background:var(--pass);opacity:1}
+.count{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;align-content:center;gap:10px;background:var(--bg);text-align:center;padding:20px}
+.count .big{font-size:clamp(80px,22vw,220px);color:var(--gold);line-height:1}
+.count p{margin:0;font-size:clamp(18px,3vw,28px)}
+</style>
+<section id="play" hidden aria-live="polite">
+  <div class="bar"><i id="bar"></i></div>
+  <div class="top"><span id="clock">60</span><span id="score">0 ✓</span><button class="quit" id="quit">Terminar</button></div>
+  <div class="stage">
+    <div><div class="word" id="word"></div><div class="cat" id="wcat"></div></div>
+    <div class="zones">
+      <button class="zl" id="passBtn" aria-label="Passar"><span>← Passa</span></button>
+      <button class="zr" id="okBtn" aria-label="Certo"><span>Certo →</span></button>
+    </div>
+    <div class="flash" id="flash"></div>
+    <div class="count" id="count"><div class="big" id="cnum">3</div><p>Põe o telemóvel na testa!</p></div>
+  </div>
+</section>
+
+<style>
+#end{max-width:760px;margin:0 auto;padding:28px 18px 48px;text-align:center}
+#end .big{font-size:clamp(64px,16vw,120px);color:var(--gold);line-height:1;margin:10px 0}
+#end h2{font-size:clamp(26px,5vw,36px);color:var(--card);margin:0}
+.res{list-style:none;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;text-align:left}
+.res li{background:var(--deep);border-radius:10px;padding:10px 12px;border-left:6px solid var(--ok)}
+.res li.p{border-left-color:var(--pass);opacity:.8}
+.row{display:flex;flex-wrap:wrap;margin:-5px}.row button{margin:5px}
+.row button{flex:1;min-height:56px;border-radius:14px;font-family:Cinzel,serif;font-weight:800;font-size:18px}
+.again{background:var(--gold);color:var(--ink);border:0}
+.back{background:transparent;color:var(--light);border:2px solid var(--gold)}
+</style>
+<section id="end" hidden>
+  <h2 id="verdict"></h2>
+  <div class="big" id="final">0</div>
+  <p>palavras certas</p>
+  <ul class="res" id="res"></ul>
+  <div class="row"><button class="again" id="again">Jogar outra vez</button><button class="back" id="back">Mudar categorias</button></div>
+</section>
+
+<script>
+{
+const W={
+ 'Personagens':['Harry Potter','Hermione Granger','Ron Weasley','Sirius Black','Dumbledore','Voldemort','Severus Snape','Hagrid','Dobby','Luna Lovegood','Neville Longbottom','Draco Malfoy','Minerva McGonagall','Bellatrix Lestrange','Remus Lupin','Ginny Weasley','Fred e George','Dolores Umbridge','Hedwig','Peter Pettigrew','Cedric Diggory','Nymphadora Tonks','Gilderoy Lockhart','Lucius Malfoy','Molly Weasley','Arthur Weasley','Argus Filch','Fawkes','Grindelwald','Tom Riddle','Kreacher','Nagini','Lily Potter','James Potter','Viktor Krum','Fleur Delacour','Cho Chang','Sybill Trelawney'],
+ 'Feitiços':['Expelliarmus','Wingardium Leviosa','Expecto Patronum','Lumos','Nox','Accio','Alohomora','Avada Kedavra','Crucio','Imperio','Obliviate','Riddikulus','Stupefy','Petrificus Totalus','Sectumsempra','Reparo','Protego','Morsmordre','Sonorus','Incendio','Aguamenti','Legilimens'],
+ 'Lugares':['Hogwarts','Hogsmeade','Azkaban','Gringotts','Plataforma 9 ¾','Floresta Proibida','Casa dos Gritos','Largo Grimmauld, 12','Câmara dos Segredos','Ministério da Magia','Expresso de Hogwarts','Torre de Astronomia','Lago Negro','Cabana do Hagrid','Godric’s Hollow','Mansão dos Malfoy','Biblioteca de Hogwarts','Campo de Quidditch'],
+ 'Objetos mágicos':['Varinha','Vassoura','Capa da Invisibilidade','Chapéu Seletor','Pedra Filosofal','Vira-Tempo','Horcrux','Diário de Tom Riddle','Penseira','Pó de Floo','Cálice de Fogo','Relíquias da Morte','Poção Polissuco','Cicatriz em forma de raio','Óculos redondos','Caldeirão','Espada de Gryffindor','Varinha de Sabugueiro','Pedra da Ressurreição','Livro de feitiços','Carta de Hogwarts','Bola de cristal'],
+ 'Criaturas':['Dragão','Hipogrifo','Fénix','Dementor','Lobisomem','Centauro','Elfo doméstico','Basilisco','Gigante','Unicórnio','Aranha gigante','Duende','Fantasma','Cão de três cabeças','Coruja','Sapo','Serpente','Cão negro','Rato','Gato'],
+ 'Quidditch e casas':['Quidditch','Gryffindor','Slytherin','Hufflepuff','Ravenclaw','Apanhador','Guarda-redes','Taça das Casas','Torneio dos Três Feiticeiros','Baile de Inverno','Aula de Poções','Aula de Adivinhação','Prefeito','Monitor-chefe']
+};
+const CUST='As tuas palavras';
+const TIMES=[60,90,120];
+const $=id=>document.getElementById(id);
+let S={cats:Object.keys(W),time:60,custom:''};
+let G=null,tick=null,actx=null;
+
+function save(){try{localStorage.setItem('muggles',JSON.stringify(S))}catch(e){}}
+function load(d){
+  if(d&&d.cats)S=Object.assign(S,d);
+  else{try{const v=JSON.parse(localStorage.getItem('muggles')||'null');if(v&&v.cats)S=Object.assign(S,v)}catch(e){}}
+}
+function customList(){return S.custom.split('\n').map(x=>x.trim()).filter(Boolean)}
+
+function drawChips(){
+  const all=[...Object.keys(W),CUST];
+  $('cats').innerHTML=all.map((c,i)=>{
+    const n=c===CUST?customList().length:W[c].length;
+    return `<button class="chip" data-c="${i}" aria-pressed="${S.cats.includes(c)}">${c}<small>${n}</small></button>`}).join('');
+  $('times').innerHTML=TIMES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${S.time===t}">${t} s</button>`).join('');
+  $('cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const c=all[+b.dataset.c];
+    S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];
+    save();drawChips();
+  });
+  $('times').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.time=+b.dataset.t;save();drawChips()});
+}
+
+function pool(){
+  let p=[];
+  S.cats.forEach(c=>{
+    const list=c===CUST?customList():(W[c]||[]);
+    list.forEach(w=>p.push({w,c}));
+  });
+  for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+  return p;
+}
+
+function beep(f,d){
+  try{
+    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.frequency.value=f;o.type='triangle';g.gain.value=.15;
+    o.connect(g);g.connect(actx.destination);o.start();
+    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.stop(actx.currentTime+d);
+  }catch(e){}
+}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+function show(id){['home','play','end'].forEach(x=>$(x).hidden=x!==id);window.scrollTo(0,0)}
+
+function start(){
+  const p=pool();
+  if(!p.length){$('err').textContent='Escolhe pelo menos uma categoria com palavras.';return}
+  $('err').textContent='';
+  G={p,i:0,left:S.time,log:[],live:false};
+  show('play');
+  $('word').textContent='';$('wcat').textContent='';
+  $('score').textContent='0 ✓';$('clock').textContent=S.time;$('bar').style.width='100%';
+  $('count').hidden=false;
+  let n=3;$('cnum').textContent=n;beep(520,.15);
+  const cd=setInterval(()=>{
+    n--;
+    if(n>0){$('cnum').textContent=n;beep(520,.15)}
+    else{clearInterval(cd);$('count').hidden=true;beep(880,.25);G.live=true;next(true);run()}
+  },1000);
+  G.cd=cd;
+}
+function run(){
+  tick=setInterval(()=>{
+    G.left--;
+    $('clock').textContent=G.left;
+    $('bar').style.width=(G.left/S.time*100)+'%';
+    if(G.left<=5&&G.left>0)beep(700,.08);
+    if(G.left<=0)finish();
+  },1000);
+}
+function next(first){
+  if(!first)G.i++;
+  if(G.i>=G.p.length){G.p=pool();G.i=0}
+  const it=G.p[G.i];
+  $('word').textContent=it.w;$('wcat').textContent=it.c;
+}
+function mark(ok){
+  if(!G||!G.live)return;
+  G.live=false;
+  G.log.push({w:G.p[G.i].w,ok});
+  const f=$('flash');f.textContent=ok?'Certo!':'Passa';f.className='flash '+(ok?'ok':'pass');
+  ok?(beep(990,.18),buzz(60)):(beep(300,.2),buzz([30,40,30]));
+  $('score').textContent=G.log.filter(x=>x.ok).length+' ✓';
+  setTimeout(()=>{f.className='flash';if(G&&G.left>0){next();G.live=true}},650);
+}
+function finish(){
+  clearInterval(tick);clearInterval(G&&G.cd);
+  if(!G)return show('home');
+  G.live=false;beep(440,.5);
+  const ok=G.log.filter(x=>x.ok).length;
+  $('final').textContent=ok;
+  $('verdict').textContent=ok>=12?'Feiticeira lendária!':ok>=7?'Muito bem, aprendiz!':ok>=3?'Nada mal para uma Muggle':'Os Dementores levaram-te as palavras';
+  $('res').innerHTML=G.log.map(x=>`<li class="${x.ok?'':'p'}">${x.ok?'✓':'↷'} ${x.w.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}</li>`).join('')||'<li class="p">Nenhuma palavra jogada</li>';
+  G=null;show('end');
+}
+
+$('custom').addEventListener('input',e=>{S.custom=e.target.value;save();drawChips()});
+$('go').onclick=start;
+$('again').onclick=start;
+$('back').onclick=()=>show('home');
+$('okBtn').onclick=()=>mark(true);
+$('passBtn').onclick=()=>mark(false);
+$('quit').onclick=finish;
+addEventListener('keydown',e=>{
+  if($('play').hidden)return;
+  if(e.key==='ArrowRight'||e.key===' ')mark(true);
+  if(e.key==='ArrowLeft')mark(false);
+});
+
+load(null);$('custom').value=S.custom;drawChips();
+}
+</script>
+</body>
+</html>
