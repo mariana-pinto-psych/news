@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O Jogo dos Muggles</title>
-<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter. Aparece no telemóvel um objeto do dia a dia do mundo Muggle e quem segura o telemóvel descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra, enquanto os outros adivinham contra o relógio. Toca à direita quando acertam e à esquerda para passar. Parecido com Taboo ou Heads Up.">
+<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter. Aparece no telemóvel um objeto do dia a dia do mundo Muggle e quem segura o telemóvel descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra, enquanto os outros adivinham contra o relógio. Antes de cada palavra há uma contagem de três segundos, e depois não há relógio. Toca à direita quando acertam e à esquerda para passar. Parecido com Taboo ou Heads Up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -50,20 +50,18 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
       <g fill="#e8b04b"><path d="M40 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M180 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M170 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
     </svg>
     <h1>O Jogo dos Muggles</h1>
-    <p>Aparece-te uma coisa do mundo Muggle. Descreve-a aos outros como se fosses um feiticeiro que nunca viu tal coisa, sem dizer a palavra. Eles adivinham antes que o tempo acabe.</p>
+    <p>Aparece-te uma coisa do mundo Muggle. Descreve-a aos outros como se fosses um feiticeiro que nunca viu tal coisa, sem dizer a palavra. Eles tentam adivinhar.</p>
   </section>
 
   <div class="steps">
     <div><b>1</b>Escolhe as categorias e carrega em Começar. Não deixes ninguém espreitar o ecrã!</div>
     <div><b>2</b>Descreve a palavra como um feiticeiro confuso. Ex.: frigorífico → “um armário que guarda o inverno lá dentro”.</div>
-    <div><b>3</b>Adivinharam? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>.</div>
+    <div><b>3</b>Adivinharam? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>. Sem pressa: só há contagem antes de cada palavra.</div>
   </div>
 
   <h2>Categorias</h2>
   <div class="chips" id="cats"></div>
 
-  <h2>Tempo por ronda</h2>
-  <div class="chips" id="times"></div>
 
   <h2>As tuas palavras</h2>
   <textarea id="custom" placeholder="Escreve uma palavra por linha: coisas da vossa casa, piadas da família, o que quiseres…"></textarea>
@@ -93,8 +91,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
 .count p{margin:0;font-size:clamp(18px,3vw,28px)}
 </style>
 <section id="play" hidden aria-live="polite">
-  <div class="bar"><i id="bar"></i></div>
-  <div class="top"><span id="clock">60</span><span id="score">0 ✓</span><button class="quit" id="quit">Terminar</button></div>
+  <div class="top"><span id="score">0 ✓</span><button class="quit" id="quit">Terminar</button></div>
   <div class="stage">
     <div><div class="word" id="word"></div><div class="cat" id="wcat"></div></div>
     <div class="zones">
@@ -102,7 +99,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
       <button class="zr" id="okBtn" aria-label="Certo"><span>Certo →</span></button>
     </div>
     <div class="flash" id="flash"></div>
-    <div class="count" id="count"><div class="big" id="cnum">3</div><p>Prepara a tua melhor voz de feiticeiro!</p></div>
+    <div class="count" id="count"><div class="big" id="cnum">3</div><p id="ctext">Prepara a tua melhor voz de feiticeiro!</p></div>
   </div>
 </section>
 
@@ -137,10 +134,9 @@ const W={
  'Escola':['Fotocopiadora','Agrafador','Quadro branco','Caneta','Fita-cola','Post-it','Mochila','Cacifo','Cantina','Teste surpresa','Trabalho de casa','Campainha do intervalo','Marcador fluorescente','Corretor']
 };
 const CUST='As tuas palavras';
-const TIMES=[60,90,120];
 const $=id=>document.getElementById(id);
 let S={cats:Object.keys(W),time:60,custom:''};
-let G=null,tick=null,actx=null;
+let G=null,actx=null;
 
 function save(){try{localStorage.setItem('muggles',JSON.stringify(S))}catch(e){}}
 function load(d){
@@ -155,13 +151,11 @@ function drawChips(){
   $('cats').innerHTML=all.map((c,i)=>{
     const n=c===CUST?customList().length:W[c].length;
     return `<button class="chip" data-c="${i}" aria-pressed="${S.cats.includes(c)}">${c}<small>${n}</small></button>`}).join('');
-  $('times').innerHTML=TIMES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${S.time===t}">${t} s</button>`).join('');
   $('cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const c=all[+b.dataset.c];
     S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];
     save();drawChips();
   });
-  $('times').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.time=+b.dataset.t;save();drawChips()});
 }
 
 function pool(){
@@ -191,30 +185,28 @@ function start(){
   const p=pool();
   if(!p.length){$('err').textContent='Escolhe pelo menos uma categoria com palavras.';return}
   $('err').textContent='';
-  G={p,i:0,left:S.time,log:[],live:false};
+  G={p,i:-1,log:[],live:false};
   show('play');
+  $('score').textContent='0 ✓';
+  countdown(true);
+}
+function countdown(first){
+  if(!G)return;
+  G.live=false;
   $('word').textContent='';$('wcat').textContent='';
-  $('score').textContent='0 ✓';$('clock').textContent=S.time;$('bar').style.width='100%';
+  $('ctext').textContent=first?'Prepara a tua melhor voz de feiticeiro!':'Próxima palavra…';
   $('count').hidden=false;
   let n=3;$('cnum').textContent=n;beep(520,.15);
-  const cd=setInterval(()=>{
+  clearInterval(G.cd);
+  G.cd=setInterval(()=>{
     n--;
+    if(!G)return;
     if(n>0){$('cnum').textContent=n;beep(520,.15)}
-    else{clearInterval(cd);$('count').hidden=true;beep(880,.25);G.live=true;next(true);run()}
-  },1000);
-  G.cd=cd;
-}
-function run(){
-  tick=setInterval(()=>{
-    G.left--;
-    $('clock').textContent=G.left;
-    $('bar').style.width=(G.left/S.time*100)+'%';
-    if(G.left<=5&&G.left>0)beep(700,.08);
-    if(G.left<=0)finish();
+    else{clearInterval(G.cd);$('count').hidden=true;beep(880,.25);next();G.live=true}
   },1000);
 }
-function next(first){
-  if(!first)G.i++;
+function next(){
+  G.i++;
   if(G.i>=G.p.length){G.p=pool();G.i=0}
   const it=G.p[G.i];
   $('word').textContent=it.w;$('wcat').textContent=it.c;
@@ -226,10 +218,10 @@ function mark(ok){
   const f=$('flash');f.textContent=ok?'Certo!':'Passa';f.className='flash '+(ok?'ok':'pass');
   ok?(beep(990,.18),buzz(60)):(beep(300,.2),buzz([30,40,30]));
   $('score').textContent=G.log.filter(x=>x.ok).length+' ✓';
-  setTimeout(()=>{f.className='flash';if(G&&G.left>0){next();G.live=true}},650);
+  setTimeout(()=>{f.className='flash';if(G)countdown(false)},650);
 }
 function finish(){
-  clearInterval(tick);clearInterval(G&&G.cd);
+  if(G)clearInterval(G.cd);
   if(!G)return show('home');
   G.live=false;beep(440,.5);
   const ok=G.log.filter(x=>x.ok).length;
