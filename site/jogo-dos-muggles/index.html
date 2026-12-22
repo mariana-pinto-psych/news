@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O Jogo dos Muggles</title>
-<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter, para vários jogadores e seis rondas cada vez mais difíceis, do 1.º ao 6.º ano. Na sua vez, cada jogador vê no telemóvel um objeto do mundo Muggle e descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra; quem adivinha e quem descreveu ganham pontos. Há uma contagem antes de cada palavra, placar no fim de cada ronda e um vencedor final. Parecido com Taboo ou Heads Up.">
+<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter, para vários jogadores e seis rondas cada vez mais difíceis, do 1.º ao 6.º ano. Na sua vez, cada jogador vê no telemóvel um objeto do mundo Muggle e descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra; só quem adivinha ganha pontos. Há uma contagem antes de cada palavra, placar no fim de cada ronda e um vencedor final. Parecido com Taboo ou Heads Up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -64,7 +64,7 @@ textarea{width:100%;min-height:96px;font:16px/1.5 "Alegreya Sans",sans-serif;bor
   <div class="steps">
     <div><b>1</b>Na tua vez, só tu vês o ecrã. Há uma contagem de 3 segundos e aparece a palavra.</div>
     <div><b>2</b>Descreve-a como um feiticeiro confuso. Ex.: frigorífico → “um armário que guarda o inverno lá dentro”.</div>
-    <div><b>3</b>Adivinharam? Toca à <strong>direita</strong> e escolhe quem acertou: ganham os dois. Para passar, toca à <strong>esquerda</strong>.</div>
+    <div><b>3</b>Adivinharam? Toca à <strong>direita</strong> e escolhe quem acertou: só quem adivinha ganha pontos. Para passar, toca à <strong>esquerda</strong>.</div>
   </div>
 
   <h2>Jogadores</h2>
@@ -229,7 +229,7 @@ function goIntro(){
   $('ytitle').textContent=R.t;
   $('ysub').textContent=R.s;
   $('ystars').textContent=bonus?'✦':'★'.repeat(G.r+1)+'☆'.repeat(ROUNDS.length-G.r-1);
-  $('ypts').textContent='Cada palavra adivinhada vale '+R.pts+(R.pts===1?' ponto':' pontos')+' para quem descreve e para quem adivinha';
+  $('ypts').textContent='Cada palavra adivinhada vale '+R.pts+(R.pts===1?' ponto':' pontos')+' para quem adivinha';
   G.start=G.r%n();
   show('intro');
 }
@@ -288,10 +288,10 @@ $('passBtn').onclick=()=>{
 };
 function award(i){
   const p=round().pts,me=cur();
-  G.scores[me]+=p;G.scores[i]+=p;
+  G.scores[i]+=p;
   G.log.push({w:G.word,by:me,to:i});
   $('pick').hidden=true;
-  flash('+'+p+' para '+G.names[me]+' e '+G.names[i],'ok');beep(990,.18);buzz(60);
+  flash('+'+p+' para '+G.names[i],'ok');beep(990,.18);buzz(60);
   setTimeout(after,1200);
 }
 function flash(t,c){const f=$('flash');f.textContent=t;f.className='flash '+c;setTimeout(()=>{f.className='flash'},c==='ok'?1100:650)}
