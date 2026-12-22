@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O Jogo dos Muggles</title>
-<meta name="description" content="Um jogo de festa para adivinhar palavras do mundo de Harry Potter, em português europeu. Uma pessoa segura o telemóvel na testa, a palavra aparece em letras grandes para os outros, que dão pistas até ela adivinhar. Toca à direita quando acerta e à esquerda para passar, contra o relógio. Parecido com Heads Up ou o jogo do Quem Sou Eu.">
+<meta name="description" content="Um jogo de festa em português europeu inspirado em Harry Potter. Aparece no telemóvel um objeto do dia a dia do mundo Muggle e quem segura o telemóvel descreve-o como um feiticeiro que nunca o viu, sem dizer a palavra, enquanto os outros adivinham contra o relógio. Toca à direita quando acertam e à esquerda para passar. Parecido com Taboo ou Heads Up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#3d0a14;--deep:#26050c;--card:#f3e6c8;--ink:#2a160c;--gold:#e8b04b;--light:#f6ead2;--ok:#2f9e5b;--pass:#d9692b}
 *{box-sizing:border-box;min-width:0}
-.word,.cat{-webkit-hyphens:none}
 body{margin:0;background:var(--bg);color:var(--light);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,.word,.big{font-family:Cinzel,Georgia,serif}
 button{font:inherit;cursor:pointer}
@@ -51,13 +50,13 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
       <g fill="#e8b04b"><path d="M40 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M180 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M170 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
     </svg>
     <h1>O Jogo dos Muggles</h1>
-    <p>Põe o telemóvel na testa sem espreitar. Os outros dão pistas, tu adivinhas a palavra antes que o tempo acabe.</p>
+    <p>Aparece-te uma coisa do mundo Muggle. Descreve-a aos outros como se fosses um feiticeiro que nunca viu tal coisa, sem dizer a palavra. Eles adivinham antes que o tempo acabe.</p>
   </section>
 
   <div class="steps">
-    <div><b>1</b>Escolhe as categorias e carrega em Começar.</div>
-    <div><b>2</b>Encosta o telemóvel à testa, com o ecrã virado para os outros.</div>
-    <div><b>3</b>Acertaste? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>.</div>
+    <div><b>1</b>Escolhe as categorias e carrega em Começar. Não deixes ninguém espreitar o ecrã!</div>
+    <div><b>2</b>Descreve a palavra como um feiticeiro confuso. Ex.: frigorífico → “um armário que guarda o inverno lá dentro”.</div>
+    <div><b>3</b>Adivinharam? Toca no lado <strong>direito</strong>. Queres passar? Toca no <strong>esquerdo</strong>.</div>
   </div>
 
   <h2>Categorias</h2>
@@ -67,7 +66,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
   <div class="chips" id="times"></div>
 
   <h2>As tuas palavras</h2>
-  <textarea id="custom" placeholder="Escreve uma palavra por linha: piadas da família, nomes de amigos, o que quiseres…"></textarea>
+  <textarea id="custom" placeholder="Escreve uma palavra por linha: coisas da vossa casa, piadas da família, o que quiseres…"></textarea>
   <p class="hint">Aparecem na categoria “As tuas palavras”. Ficam guardadas neste telemóvel.</p>
 
   <button class="start" id="go">Começar</button>
@@ -103,7 +102,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
       <button class="zr" id="okBtn" aria-label="Certo"><span>Certo →</span></button>
     </div>
     <div class="flash" id="flash"></div>
-    <div class="count" id="count"><div class="big" id="cnum">3</div><p>Põe o telemóvel na testa!</p></div>
+    <div class="count" id="count"><div class="big" id="cnum">3</div><p>Prepara a tua melhor voz de feiticeiro!</p></div>
   </div>
 </section>
 
@@ -130,12 +129,12 @@ textarea{width:100%;min-height:110px;font:16px/1.5 "Alegreya Sans",sans-serif;bo
 <script>
 {
 const W={
- 'Personagens':['Harry Potter','Hermione Granger','Ron Weasley','Sirius Black','Dumbledore','Voldemort','Severus Snape','Hagrid','Dobby','Luna Lovegood','Neville Longbottom','Draco Malfoy','Minerva McGonagall','Bellatrix Lestrange','Remus Lupin','Ginny Weasley','Fred e George','Dolores Umbridge','Hedwig','Peter Pettigrew','Cedric Diggory','Nymphadora Tonks','Gilderoy Lockhart','Lucius Malfoy','Molly Weasley','Arthur Weasley','Argus Filch','Fawkes','Grindelwald','Tom Riddle','Kreacher','Nagini','Lily Potter','James Potter','Viktor Krum','Fleur Delacour','Cho Chang','Sybill Trelawney'],
- 'Feitiços':['Expelliarmus','Wingardium Leviosa','Expecto Patronum','Lumos','Nox','Accio','Alohomora','Avada Kedavra','Crucio','Imperio','Obliviate','Riddikulus','Stupefy','Petrificus Totalus','Sectumsempra','Reparo','Protego','Morsmordre','Sonorus','Incendio','Aguamenti','Legilimens'],
- 'Lugares':['Hogwarts','Hogsmeade','Azkaban','Gringotts','Plataforma 9 ¾','Floresta Proibida','Casa dos Gritos','Largo Grimmauld, 12','Câmara dos Segredos','Ministério da Magia','Expresso de Hogwarts','Torre de Astronomia','Lago Negro','Cabana do Hagrid','Godric’s Hollow','Mansão dos Malfoy','Biblioteca de Hogwarts','Campo de Quidditch'],
- 'Objetos mágicos':['Varinha','Vassoura','Capa da Invisibilidade','Chapéu Seletor','Pedra Filosofal','Vira-Tempo','Horcrux','Diário de Tom Riddle','Penseira','Pó de Floo','Cálice de Fogo','Relíquias da Morte','Poção Polissuco','Cicatriz em forma de raio','Óculos redondos','Caldeirão','Espada de Gryffindor','Varinha de Sabugueiro','Pedra da Ressurreição','Livro de feitiços','Carta de Hogwarts','Bola de cristal'],
- 'Criaturas':['Dragão','Hipogrifo','Fénix','Dementor','Lobisomem','Centauro','Elfo doméstico','Basilisco','Gigante','Unicórnio','Aranha gigante','Duende','Fantasma','Cão de três cabeças','Coruja','Sapo','Serpente','Cão negro','Rato','Gato'],
- 'Quidditch e casas':['Quidditch','Gryffindor','Slytherin','Hufflepuff','Ravenclaw','Apanhador','Guarda-redes','Taça das Casas','Torneio dos Três Feiticeiros','Baile de Inverno','Aula de Poções','Aula de Adivinhação','Prefeito','Monitor-chefe']
+ 'Em casa':['Frigorífico','Micro-ondas','Aspirador','Máquina de lavar roupa','Torradeira','Secador de cabelo','Comando da televisão','Ferro de engomar','Chaleira elétrica','Máquina de café','Lâmpada','Tomada','Ventoinha','Aquecedor','Autoclismo','Escova de dentes elétrica','Despertador','Campainha','Fogão','Máquina de lavar loiça','Interruptor','Chuveiro'],
+ 'Tecnologia':['Telemóvel','Computador','Auscultadores','Carregador','Impressora','Wi-Fi','Palavra-passe','Selfie','Emoji','Consola de jogos','Televisão','Rato do computador','Pen USB','GPS','YouTube','Mensagem de voz','Videochamada','Máquina fotográfica','Calculadora','Código QR','Bateria descarregada','Atualização do telemóvel'],
+ 'Transportes e rua':['Carro','Autocarro','Metro','Comboio','Avião','Bicicleta','Trotinete elétrica','Elevador','Escada rolante','Semáforo','Passadeira','Multibanco','Bomba de gasolina','Portagem','Parquímetro','Cinto de segurança','Táxi','Polícia de trânsito'],
+ 'Comida e bebida':['Pizza','Hambúrguer','Pipocas','Refrigerante','Gelado','Batatas fritas','Pastilha elástica','Café','Sushi','Francesinha','Pastel de nata','Cereais','Ketchup','Comida de take-away','Chocolate quente','Sumo de pacote'],
+ 'Diversão e desporto':['Futebol','Cinema','Karaoke','Praia','Piscina','Parque de diversões','Montanha-russa','Ginásio','Ténis','Centro comercial','Bowling','Concerto','Festival de música','Árvore de Natal','Fogo de artifício','Selfie de grupo'],
+ 'Escola':['Fotocopiadora','Agrafador','Quadro branco','Caneta','Fita-cola','Post-it','Mochila','Cacifo','Cantina','Teste surpresa','Trabalho de casa','Campainha do intervalo','Marcador fluorescente','Corretor']
 };
 const CUST='As tuas palavras';
 const TIMES=[60,90,120];
@@ -148,6 +147,7 @@ function load(d){
   if(d&&d.cats)S=Object.assign(S,d);
   else{try{const v=JSON.parse(localStorage.getItem('muggles')||'null');if(v&&v.cats)S=Object.assign(S,v)}catch(e){}}
 }
+function fixCats(){const ok=[...Object.keys(W),CUST];S.cats=S.cats.filter(c=>ok.includes(c));if(!S.cats.length)S.cats=Object.keys(W)}
 function customList(){return S.custom.split('\n').map(x=>x.trim()).filter(Boolean)}
 
 function drawChips(){
@@ -234,7 +234,7 @@ function finish(){
   G.live=false;beep(440,.5);
   const ok=G.log.filter(x=>x.ok).length;
   $('final').textContent=ok;
-  $('verdict').textContent=ok>=12?'Feiticeira lendária!':ok>=7?'Muito bem, aprendiz!':ok>=3?'Nada mal para uma Muggle':'Os Dementores levaram-te as palavras';
+  $('verdict').textContent=ok>=12?'Feiticeira lendária!':ok>=7?'Muito bem, aprendiz!':ok>=3?'Os Muggles ficaram confusos… mas perceberam':'Os Dementores levaram-te as palavras';
   $('res').innerHTML=G.log.map(x=>`<li class="${x.ok?'':'p'}">${x.ok?'✓':'↷'} ${x.w.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}</li>`).join('')||'<li class="p">Nenhuma palavra jogada</li>';
   G=null;show('end');
 }
@@ -252,7 +252,7 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')mark(false);
 });
 
-load(null);$('custom').value=S.custom;drawChips();
+load(null);fixCats();$('custom').value=S.custom;drawChips();
 }
 </script>
 </body>
